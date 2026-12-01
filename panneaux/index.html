@@ -522,6 +522,33 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .sign.measuring .g-body{justify-content:flex-start;align-content:start}
 .check span{display:flex;gap:8px;align-items:center}
 .check input{width:18px;height:18px;margin:0}
+/* Photos du produit sur le panneau (elles remplacent l'image emoji) */
+.g-pics{display:flex;gap:calc(5*var(--u));align-items:center;justify-content:center;max-width:100%}
+.g-pics:empty{display:none}
+/* Chaque photo dans une carte blanche de même taille, légende sur un bandeau jaune */
+.g-pic{width:calc(var(--pfs,70)*var(--u)*var(--pk,var(--k,1))*.88);height:calc(var(--pfs,70)*var(--u)*var(--pk,var(--k,1)));flex:none;background:#fff;border:calc(.35*var(--u)) solid #dfe5eb;
+  border-radius:calc(2.4*var(--u));box-shadow:0 calc(.8*var(--u)) calc(2.4*var(--u)) rgba(10,40,70,.18);display:flex;flex-direction:column;overflow:hidden}
+.g-pic .im{flex:1 1 auto;min-height:0;margin:calc(var(--pfs,70)*var(--u)*var(--pk,var(--k,1))*.05);background-size:contain;background-position:center;background-repeat:no-repeat}
+.g-pic .cap{flex:none;background:var(--jaune);color:var(--bleu-f);font-family:var(--display);text-transform:uppercase;text-align:center;line-height:1.05;white-space:nowrap;
+  font-size:calc(var(--cfs,6)*var(--u)*var(--pk,var(--k,1)));padding:calc(var(--pfs,70)*var(--u)*var(--pk,var(--k,1))*.035) calc(1*var(--u))}
+.g-pic .cap:empty{display:none}
+.sign.bf .g-pic .cap{background:#111;color:var(--jaune)}
+/* Bandeau de rack avec photos : texte au centre, cartes photos à droite (elles gardent leur taille, c'est le texte qui se réduit) */
+.sign.wide.haspics .g-body{grid-template-columns:minmax(0,1fr) auto;justify-items:center;column-gap:calc(8*var(--u))}
+.sign.wide.haspics .g-text,.sign.wide.haspics .g-detail{grid-column:1;text-align:center}
+.sign.wide.haspics .g-pics{grid-column:2;grid-row:1/3}
+.sign.wide .g-pic{--pk:1}
+.pics-ui{display:flex;flex-direction:column;gap:6px;border:1.5px dashed var(--line);border-radius:8px;padding:10px}
+.pics-ui.over{border-color:var(--bleu);background:#eef5fb}
+.pics-ui .lbl{font-size:.85rem;font-weight:600;display:flex;flex-direction:column;gap:2px}
+.pics-ui .lbl small{font-weight:400;color:var(--muted)}
+.pthumbs{display:flex;gap:6px;flex-wrap:wrap}
+.pthumbs:empty{display:none}
+.pthumbs figure{margin:0;position:relative;width:96px;display:flex;flex-direction:column;gap:4px}
+.pthumbs .ph{height:64px;border:1px solid var(--line);border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center}
+.pthumbs img{max-width:88px;max-height:58px}
+.pthumbs input{font:inherit;font-size:.75rem;padding:4px 6px;border:1px solid var(--line);border-radius:5px;width:100%}
+.pthumbs button{all:unset;position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#333;color:#fff;font-size:.7rem;text-align:center;line-height:20px;cursor:pointer}
 .tip{font-size:.82rem;color:var(--fg);background:#fff8e6;border:1px solid #f3d38a;border-radius:6px;padding:8px 10px;margin:0}
 
 @media (max-width:820px){ .app{grid-template-columns:minmax(0,1fr)} .ui{border-right:0;padding-right:max(16px,env(safe-area-inset-right,0px))} .stage{padding:16px} }
@@ -560,6 +587,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
         <label id="date2Wrap" hidden>Jusqu'au<input type="date" id="date2"></label>
       </div>
       <label>Image<select id="emo"></select></label>
+      <div class="pics-ui" id="picsUi">
+        <span class="lbl">Photos du produit <small>facultatif · jusqu'à 3 · glisse-les ici ou fais Ctrl+V · légende sous chaque photo (facultatif)</small></span>
+        <div class="pthumbs" id="pthumbs"></div>
+        <button type="button" class="btn ghost" id="addPic">🖼️ Ajouter une photo</button>
+        <input type="file" id="picIn" accept="image/*" multiple hidden>
+      </div>
       <label>Couleurs<select id="theme"><option value="auto">Automatique (noir pour le Black Friday)</option><option value="bc">Brico Cash : bleu et jaune</option><option value="noir">Noir et jaune</option></select></label>
       <label>Bas du panneau<input type="text" id="foot" maxlength="70"></label>
       <button type="button" class="btn ghost" id="saveTpl">⭐ Enregistrer comme modèle</button>
@@ -597,6 +630,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
         <div class="g-band"><span id="gTitle"></span></div>
         <div class="g-body">
           <div class="g-emo" id="gEmo"></div>
+          <div class="g-pics" id="gPics"></div>
           <p class="g-text" id="gText"></p>
           <div class="g-detail" id="gDetail"></div>
         </div>
@@ -652,6 +686,8 @@ const TPL = [
    text: "Cet appareil fait des siennes.\nOn s'en occupe, il sera vite réparé.", detail: "", detailLabel: "Précision (facultatif)", foot: "Désolés pour la gêne"},
   {id: "recrute", e: "📢", name: "On recrute", title: "On recrute !",
    text: "Vous aimez le bricolage et le contact client ?\nRejoignez l'équipe Brico Cash Fameck.", detail: "Déposez votre CV à l'accueil", detailLabel: "Comment postuler", foot: "Brico Cash Fameck"},
+  {id: "bandeau", e: "", name: "Bandeau produit (haut de rack)", fmt: "2800x1000", title: "Croisillons",
+   text: "Réutilisables ou autonivelants :\ntout pour un carrelage bien aligné", detail: "1,5 · 2 · 3 · 4 · 5 mm", detailLabel: "Tailles, modèles (facultatif)", foot: "Brico Cash : + de stock, + de prix bas"},
   {id: "libre", e: "👋", name: "Panneau libre", title: "Votre titre",
    text: "Votre message ici.", detail: "", detailLabel: "Précision (facultatif)", foot: "Brico Cash Fameck"}
 ];
@@ -662,11 +698,11 @@ EMOS.forEach(([e, n]) => $("emo").appendChild(new Option(e ? `${e}  ${n}` : n, e
 const GROUPS = [["Opérations", ["blackfriday"]], ["Magasin", ["rupture","travaux","demenage","arrivage","retire","finoffre","erratum","rappel"]],
   ["Caisses", ["cbonly","especes","express","cheque","cb","caisse"]],
   ["Services", ["livraison","location"]],
-  ["Infos", ["fermeture","horaires","panne","recrute","libre"]]];
+  ["Infos", ["bandeau","fermeture","horaires","panne","recrute","libre"]]];
 const MKEY = "panneaux-mes-modeles-v1";
 let mine = [];
 try{ mine = JSON.parse(localStorage.getItem(MKEY) || "[]"); }catch(e){}
-const storeMine = () => { try{ localStorage.setItem(MKEY, JSON.stringify(mine)); }catch(e){} };
+const storeMine = () => { try{ localStorage.setItem(MKEY, JSON.stringify(mine)); return true; }catch(e){ return false; } };
 function tplButton(t, isMine){
   const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", t === tpl);
   b.innerHTML = `<span class="e"></span><span></span>`; b.querySelector(".e").textContent = t.e || "⭐"; b.children[1].textContent = t.name;
@@ -691,11 +727,13 @@ function drawTpls(){
 $("saveTpl").addEventListener("click", () => {
   const name = ($("title").value.trim() || "Mon panneau").slice(0, 40);
   const m = {id: "mine-" + Date.now(), e: $("emo").value, name, title: $("title").value, text: $("text").value, detail: $("detail").value,
-    detailLabel: tpl.detailLabel, dateLabel: tpl.dateLabel, dp: tpl.dp, date2: tpl.date2, tone: tpl.tone, foot: $("foot").value};
+    detailLabel: tpl.detailLabel, dateLabel: tpl.dateLabel, dp: tpl.dp, date2: tpl.date2, tone: tpl.tone, foot: $("foot").value, pics: pics.map(p => ({...p})), fmt: $("format").value};
   const i = mine.findIndex(x => x.name === name);
   if(i >= 0) mine[i] = m; else mine.unshift(m);
-  storeMine(); tpl = m; drawTpls();
-  $("tplStatus").textContent = `Modèle « ${name} » enregistré : il est en haut du menu, sur ce PC.`;
+  let ok = storeMine();
+  if(!ok && m.pics.length){ m.pics = []; ok = storeMine(); }
+  tpl = m; drawTpls();
+  $("tplStatus").textContent = ok ? `Modèle « ${name} » enregistré : il est en haut du menu, sur ce PC.` + (pics.length && !m.pics.length ? " (sans les photos : trop lourdes pour la mémoire du PC)" : "") : "Mémoire du PC pleine : supprime un ancien modèle.";
 });
 function fillTpl(){
   $("title").value = tpl.title; $("text").value = tpl.text; $("detail").value = tpl.detail || ""; $("emo").value = tpl.e;
@@ -704,6 +742,8 @@ function fillTpl(){
   $("dateWrap").hidden = !tpl.dateLabel; $("dateLabel").textContent = tpl.dateLabel || "Date";
   $("date2Wrap").hidden = !tpl.date2;
   $("foot").value = tpl.foot || "";
+  pics = (tpl.pics || []).map(p => typeof p === "string" ? {src: p, cap: ""} : {...p}); drawPicThumbs();
+  if(tpl.fmt){ $("format").value = tpl.fmt; $("format").dispatchEvent(new Event("change", {bubbles: true})); }
 }
 const fr = v => { if(!v) return ""; const d = new Date(v + "T12:00"); return d.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"}); };
 function detailText(){
@@ -736,7 +776,16 @@ function render(){
   const longest = Math.max(...title.split(/\s+/).map(w => w.length), 4);
   const avail = wide ? 196 : land ? 260 : 180;
   s.style.setProperty("--tfs", Math.min(wide ? 27 : land ? 22 : 17, avail / (eff * 0.72), avail / (longest * 0.8)).toFixed(1));
-  $("gEmo").textContent = $("emo").value; $("gEmo").hidden = !$("emo").value;
+  $("gEmo").textContent = $("emo").value; $("gEmo").hidden = !$("emo").value || pics.length > 0;
+  const gp = $("gPics"); gp.innerHTML = "", n = pics.length;
+  const pfs = wide ? [0, 46, 44, 41][n] || 41 : land ? (n > 2 ? 56 : 66) : (n > 2 ? 52 : 70);
+  pics.forEach(p => { const c = document.createElement("div"); c.className = "g-pic"; c.innerHTML = '<div class="im" role="img" aria-label="Photo du produit"></div><div class="cap"></div>';
+    c.querySelector(".im").style.backgroundImage = `url("${p.src}")`; const cap = (p.cap || "").trim(); c.querySelector(".cap").textContent = cap;
+    c.style.setProperty("--cfs", Math.min(pfs * .09, pfs * .88 * .86 / (Math.max(cap.length, 6) * .74)).toFixed(2));
+    gp.appendChild(c); });
+  s.classList.toggle("haspics", pics.length > 0); s.classList.toggle("short", !$("text").value.trim() && !detailText());
+  if(pics.length){ s.classList.remove("noemo"); }
+  s.style.setProperty("--pfs", pfs || 70);
   $("gText").textContent = $("text").value.trim();
   $("gDetail").textContent = detailText();
   $("gFoot").textContent = $("foot").value.trim();
@@ -750,7 +799,7 @@ function render(){
 function shrink(){
   const s = $("sign"), body = s.querySelector(".g-body"), prev = s.style.transform; s.style.transform = "none"; s.classList.add("measuring");
   let k = 1; s.style.setProperty("--k", 1);
-  for(let i = 0; i < 30 && body.scrollHeight > body.clientHeight + 1 && k > 0.45; i++){ k -= 0.04; s.style.setProperty("--k", k.toFixed(2)); }
+  for(let i = 0; i < 30 && (body.scrollHeight > body.clientHeight + 1 || body.scrollWidth > body.clientWidth + 1) && k > 0.4; i++){ k -= 0.04; s.style.setProperty("--k", k.toFixed(2)); }
   s.classList.remove("measuring"); s.style.transform = prev;
 }
 function fit(){
@@ -789,6 +838,60 @@ async function makePdf(){
 
 // Le bandeau de rack passe en économie d'encre d'office (décochable)
 $("format").addEventListener("change", () => { const [w, h] = $("format").value.split("x").map(Number); if(w / h > 2) $("eco").checked = true; });
+/* ===== Photos du produit : réduites à 900 px, gardées en mémoire (et dans « Mes modèles ») ===== */
+let pics = [];
+async function picFrom(file){
+  const url = URL.createObjectURL(file), img = new Image();
+  try{ img.src = url; await img.decode(); } finally{ setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+  // Marges vides autour du produit : on garde la plus grosse tache (le produit) et celles de taille proche,
+  // on ignore les petits pictos des captures (cœur, « 1/4 », loupe…)
+  const d = x.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height, ref = [0, (W - 1) * 4, (H - 1) * W * 4, ((H - 1) * W + W - 1) * 4];
+  const bg = [0, 1, 2].map(ch => ref.map(i => d[i + ch]).sort((a, b) => a - b)[1]);
+  const st = 4, gw = Math.ceil(W / st), gh = Math.ceil(H / st), mk = new Uint8Array(gw * gh);
+  for(let gy = 0; gy < gh; gy++) for(let gx = 0; gx < gw; gx++){ const i = (Math.min(H - 1, gy * st) * W + Math.min(W - 1, gx * st)) * 4;
+    if(Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) > 40) mk[gy * gw + gx] = 1; }
+  const dl = new Uint8Array(gw * gh);   // on soude les morceaux proches
+  for(let gy = 0; gy < gh; gy++) for(let gx = 0; gx < gw; gx++){ let v = 0; for(let dy = -2; dy <= 2 && !v; dy++) for(let dx = -2; dx <= 2; dx++){ const yy = gy + dy, xx = gx + dx; if(yy >= 0 && yy < gh && xx >= 0 && xx < gw && mk[yy * gw + xx]){ v = 1; break; } } dl[gy * gw + gx] = v; }
+  const lab = new Int32Array(gw * gh).fill(-1), comps = [], stk = [];
+  for(let i = 0; i < gw * gh; i++){ if(!dl[i] || lab[i] >= 0) continue; const cp = {n: 0, x0: gw, y0: gh, x1: 0, y1: 0}; lab[i] = comps.length; stk.push(i);
+    while(stk.length){ const q = stk.pop(), qx = q % gw, qy = (q / gw) | 0; cp.n++; cp.x0 = Math.min(cp.x0, qx); cp.x1 = Math.max(cp.x1, qx); cp.y0 = Math.min(cp.y0, qy); cp.y1 = Math.max(cp.y1, qy);
+      for(const r of [qx > 0 ? q - 1 : -1, qx < gw - 1 ? q + 1 : -1, q - gw, q + gw]) if(r >= 0 && r < gw * gh && dl[r] && lab[r] < 0){ lab[r] = comps.length; stk.push(r); } }
+    comps.push(cp); }
+  const big = Math.max(0, ...comps.map(cp => cp.n));
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  comps.filter(cp => cp.n >= big * .15).forEach(cp => { x0 = Math.min(x0, cp.x0 * st); y0 = Math.min(y0, cp.y0 * st); x1 = Math.max(x1, cp.x1 * st); y1 = Math.max(y1, cp.y1 * st); });
+  x1 = Math.min(W - 1, x1); y1 = Math.min(H - 1, y1);
+  if(x1 > x0 && y1 > y0 && (x1 - x0) * (y1 - y0) < W * H * .92){
+    const m = Math.round(Math.max(x1 - x0, y1 - y0) * .03), cx0 = Math.max(0, x0 - m), cy0 = Math.max(0, y0 - m), cw = Math.min(W, x1 + m) - cx0, ch = Math.min(H, y1 + m) - cy0;
+    const t = document.createElement("canvas"); t.width = cw; t.height = ch; const tx = t.getContext("2d"); tx.fillStyle = "#fff"; tx.fillRect(0, 0, cw, ch);
+    tx.drawImage(c, cx0, cy0, cw, ch, 0, 0, cw, ch); return {src: t.toDataURL("image/jpeg", .86), cap: ""};
+  }
+  return {src: c.toDataURL("image/jpeg", .86), cap: ""};
+}
+async function addPics(files){
+  for(const f of files){ if(pics.length >= 3) break; if(f.type && !f.type.startsWith("image/")) continue;
+    try{ pics.push(await picFrom(f)); }catch(e){ $("tplStatus").textContent = "Une image n'a pas pu être lue."; } }
+  drawPicThumbs(); render();
+}
+function drawPicThumbs(){
+  const box = $("pthumbs"); box.innerHTML = "";
+  pics.forEach((p, i) => { const f = document.createElement("figure");
+    f.innerHTML = `<div class="ph"><img alt=""></div><input type="text" maxlength="18" placeholder="Légende" aria-label="Légende de la photo ${i + 1}"><button type="button" aria-label="Retirer la photo ${i + 1}">✕</button>`;
+    f.querySelector("img").src = p.src; const cap = f.querySelector("input"); cap.value = p.cap || "";
+    cap.addEventListener("input", e => { e.stopPropagation(); p.cap = cap.value; render(); });
+    f.querySelector("button").addEventListener("click", () => { pics.splice(i, 1); drawPicThumbs(); render(); }); box.appendChild(f); });
+  $("addPic").hidden = pics.length >= 3;
+}
+$("addPic").addEventListener("click", () => $("picIn").click());
+$("picIn").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; addPics(f); });
+["dragenter","dragover"].forEach(t => $("picsUi").addEventListener(t, e => { e.preventDefault(); $("picsUi").classList.add("over"); }));
+["dragleave","drop"].forEach(t => $("picsUi").addEventListener(t, e => { e.preventDefault(); $("picsUi").classList.remove("over"); }));
+$("picsUi").addEventListener("drop", e => addPics([...e.dataTransfer.files]));
+document.addEventListener("paste", e => { const f = [...(e.clipboardData?.files || [])].filter(x => x.type.startsWith("image/")); if(f.length){ e.preventDefault(); addPics(f); } });
+
 $("reset").addEventListener("click", () => { fillTpl(); render(); });
 $("form").addEventListener("input", render);
 $("form").addEventListener("change", render);

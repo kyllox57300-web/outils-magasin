@@ -642,7 +642,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const EMOS = [["📦","Carton"],["🚚","Camion"],["🏃","Course"],["🛠️","Outils"],["💅","Beauté"],["🎨","Peinture"],["🧹","Balai"],["🔒","Cadenas"],["🎄","Sapin"],["🎉","Fête"],["⏰","Réveil"],["🙏","Merci"],["😅","Oups"],["👋","Coucou"],["➡️","Flèche"],["🛒","Chariot"],["📢","Annonce"],["❤️","Cœur"],["🖤","Cœur noir"],["🛍️","Shopping"],["⚠️","Attention"],["✏️","Correction"],["🚫","Interdit"],["💳","Carte bancaire"],["💶","Billets"],["⚡","Éclair"],["", "Aucune"]];
+const EMOS = [["🎁","Cadeau"],["📦","Carton"],["🚚","Camion"],["🏃","Course"],["🛠️","Outils"],["💅","Beauté"],["🎨","Peinture"],["🧹","Balai"],["🔒","Cadenas"],["🎄","Sapin"],["🎉","Fête"],["⏰","Réveil"],["🙏","Merci"],["😅","Oups"],["👋","Coucou"],["➡️","Flèche"],["🛒","Chariot"],["📢","Annonce"],["❤️","Cœur"],["🖤","Cœur noir"],["🛍️","Shopping"],["⚠️","Attention"],["✏️","Correction"],["🚫","Interdit"],["💳","Carte bancaire"],["💶","Billets"],["⚡","Éclair"],["", "Aucune"]];
 const TPL = [
   {id: "blackfriday", e: "🖤", name: "Black Friday", tone: "bf", title: "Black Friday",
    text: "Des prix encore plus bas sur une sélection de produits.\nEn quantité limitée : premiers arrivés, premiers servis !", detail: "", detailLabel: "Précision (facultatif)", dateLabel: "Du", dp: "Le", date2: true, foot: "Brico Cash : + de stock, + de prix bas"},
@@ -660,6 +660,8 @@ const TPL = [
    text: "Pendant les fêtes, votre magasin vous accueille\naux horaires suivants :", detail: "Lundi au samedi : 7 h – 19 h", detailLabel: "Horaires", foot: "Toute l'équipe vous souhaite de bonnes fêtes !"},
   {id: "livraison", e: "🚚", name: "Livraison", title: "Trop lourd ? On vous livre !",
    text: "Plaques, isolant, matériaux… pas besoin de remorque.\nOn vous livre à domicile ou sur votre chantier.", detail: "Renseignements à l'accueil", detailLabel: "Infos (tarif, zone, délai…)", foot: "Demandez à un vendeur"},
+  {id: "cartecadeau", e: "🎁", name: "Carte cadeau", title: "Carte cadeau",
+   text: "Pas d'idée de cadeau ?\nOffrez la carte cadeau Brico Cash : ils choisissent, vous êtes tranquille !", detail: "En vente à l'accueil", detailLabel: "Infos (montants, où l'acheter…)", foot: "Brico Cash : + de stock, + de prix bas"},
   {id: "location", e: "🛠️", name: "Location de matériel", title: "Pas besoin d'acheter : louez !",
    text: "Besoin d'un outil pour un seul chantier ?\nLouez-le pour la durée de vos travaux.", detail: "Renseignements à l'accueil", detailLabel: "Infos (matériel, tarifs, caution…)", foot: "Demandez à un vendeur"},
   {id: "erratum", e: "✏️", name: "Erratum", title: "Erratum",
@@ -697,7 +699,7 @@ EMOS.forEach(([e, n]) => $("emo").appendChild(new Option(e ? `${e}  ${n}` : n, e
 /* Menu rangé par catégories, avec « Mes modèles » en premier (mémorisés sur ce PC) */
 const GROUPS = [["Opérations", ["blackfriday"]], ["Magasin", ["rupture","travaux","demenage","arrivage","retire","finoffre","erratum","rappel"]],
   ["Caisses", ["cbonly","especes","express","cheque","cb","caisse"]],
-  ["Services", ["livraison","location"]],
+  ["Services", ["cartecadeau","livraison","location"]],
   ["Infos", ["bandeau","fermeture","horaires","panne","recrute","libre"]]];
 const MKEY = "panneaux-mes-modeles-v1";
 let mine = [];
@@ -775,7 +777,7 @@ function render(){
   const eff = title.length > (wide ? 20 : 14) ? Math.ceil(title.length / 2) + 2 : Math.max(title.length, 8);
   const longest = Math.max(...title.split(/\s+/).map(w => w.length), 4);
   const avail = wide ? 196 : land ? 260 : 180;
-  s.style.setProperty("--tfs", Math.min(wide ? 27 : land ? 22 : 17, avail / (eff * 0.72), avail / (longest * 0.8)).toFixed(1));
+  s.style.setProperty("--tfs", Math.min(wide ? 27 : land ? 22 : 17, avail / (eff * (wide ? 0.8 : 0.72)), avail / (longest * 0.8)).toFixed(1));
   $("gEmo").textContent = $("emo").value; $("gEmo").hidden = !$("emo").value || pics.length > 0;
   const gp = $("gPics"); gp.innerHTML = "", n = pics.length;
   const pfs = wide ? [0, 46, 44, 41][n] || 41 : land ? (n > 2 ? 56 : 66) : (n > 2 ? 52 : 70);

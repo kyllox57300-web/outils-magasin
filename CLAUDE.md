@@ -73,11 +73,12 @@ Bandeau de rack 280 × 100 (économie d'encre cochée d'office : fond blanc) : b
   Pas de logo sur les affiches NOE (le guide n'en met pas). **Logo officiel** : extrait tel quel du guide image prix (images détourées),
   rangé dans `bricomarche/logos/` (`logo-clair.png` pour fond foncé : BRICO blanc + MARCHÉ rouge ; `logo-fonce.png` pour fond clair).
   Ne jamais le redessiner ni le recomposer en texte. Étiquettes de bacs : version claire sur le fond brun, en haut à droite sur sa propre ligne.
+  Panneaux, feuilles QR, feuille SAV : version foncée dans un cartouche blanc sur bande kraft. Calculateurs et accueil : version claire + « Hayange ».
 - `affiches/` : les 8 affiches **NOE** — fond de rayon : Générique, 1ers prix, Prix bas, Exclu, À saisir ; opérations : Promo, Soldes, Déstockage
   (prix barré, remise %, dates ; « - XX % » seulement sur Soldes ; Déstockage = « jusqu'à épuisement des stocks »).
   Code-barres **EAN-13** dessiné en SVG (vérifié au lecteur). Formats A6, A5, A4, A3, 60 × 80, 80 × 120. Même export Excel que Brico Cash.
 - `panneaux/`, `etiquettes/`, `qr/`, `calcul/`, `sav/` de Bricomarché sont **dérivés des outils Brico Cash** (fichiers construits) :
-  bleu → brun `#2b1b1c`, jaune → rouge `#e30613`, logo Brico Cash retiré, textes « Brico Cash » remplacés, clés de mémoire préfixées `bm-`
+  bleu → brun `#2b1b1c`, jaune → rouge `#e30613`, logo Brico Cash remplacé par le logo Bricomarché, textes « Brico Cash » remplacés, clés de mémoire préfixées `bm-`
   (le site est une seule origine : sans préfixe, les deux enseignes partageraient leurs listes et le code SAV). **Après chaque changement
   d'un outil Brico Cash, reconstruire la version Bricomarché** (même transformation). Photos SAV Bricomarché : même Firebase et mêmes règles,
   mais son propre code `SAV-…` (créé sur le PC du SAV Bricomarché).

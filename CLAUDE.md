@@ -16,7 +16,7 @@ pour pouvoir aussi être copié sur le serveur du magasin et marcher sans Intern
 | `sav/` | Photos SAV : le téléphone envoie les photos d'un n° de dossier, le PC les reçoit, les enregistre puis les supprime (Firebase du propriétaire, projet `depenses-noel` partagé avec l'appli « dépenses de Noël » : Firestore + code secret du magasin) |
 | `t7200/` | Réglages Epson SureColor T7200 (`bache.ssf`, `adhesif.ssf`) |
 
-| `bricomarche/` | **Version Bricomarché** (demande du patron) : page d'accueil + `affiches/` (affiches prix NOE du guide image prix 11/2026) |
+| `bricomarche/` | **Version Bricomarché** (demande du patron) : page d'accueil, `affiches/` (affiches prix NOE), et `panneaux/`, `etiquettes/`, `qr/`, `calcul/`, `sav/` aux couleurs Bricomarché |
 
 L'outil **Affiches prix cuisine** n'est **pas** ici : il reste sur le serveur du magasin, que l'équipe met à jour.
 
@@ -74,5 +74,10 @@ Bandeau de rack 280 × 100 (économie d'encre cochée d'office : fond blanc) : b
 - `affiches/` : les 8 affiches **NOE** — fond de rayon : Générique, 1ers prix, Prix bas, Exclu, À saisir ; opérations : Promo, Soldes, Déstockage
   (prix barré, remise %, dates ; « - XX % » seulement sur Soldes ; Déstockage = « jusqu'à épuisement des stocks »).
   Code-barres **EAN-13** dessiné en SVG (vérifié au lecteur). Formats A6, A5, A4, A3, 60 × 80, 80 × 120. Même export Excel que Brico Cash.
+- `panneaux/`, `etiquettes/`, `qr/`, `calcul/`, `sav/` de Bricomarché sont **dérivés des outils Brico Cash** (fichiers construits) :
+  bleu → brun `#2b1b1c`, jaune → rouge `#e30613`, logo Brico Cash retiré, textes « Brico Cash » remplacés, clés de mémoire préfixées `bm-`
+  (le site est une seule origine : sans préfixe, les deux enseignes partageraient leurs listes et le code SAV). **Après chaque changement
+  d'un outil Brico Cash, reconstruire la version Bricomarché** (même transformation). Photos SAV Bricomarché : même Firebase et mêmes règles,
+  mais son propre code `SAV-…` (créé sur le PC du SAV Bricomarché).
 - Les étiquettes Mercalys (Le bon choix, Pensez-y, Petits prix, Maintenant !, Promo !) ne sont **pas** faites. Le patron dira ce qui est inutile.
 

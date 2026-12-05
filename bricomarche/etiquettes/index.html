@@ -61,20 +61,20 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .link.danger{color:var(--rouge)}
 .status{font-size:.82rem;color:var(--muted)}
 .status.err{color:var(--rouge);font-weight:600}
-.drop{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;border:2px dashed var(--bleu);border-radius:8px;padding:10px;cursor:pointer;background:#f3f8fc;font-weight:500;font-size:.88rem}
+.drop{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;border:2px dashed var(--bleu);border-radius:8px;padding:10px;cursor:pointer;background:#fbf1ee;font-weight:500;font-size:.88rem}
 .drop b{color:var(--bleu-f)}
 .drop small{color:var(--muted);font-weight:400}
 .results{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:6px}
 .results li{border-bottom:1px solid var(--line)}
 .results li:last-child{border-bottom:0}
 .results button{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;gap:10px;padding:7px 10px;cursor:pointer;font-size:.82rem}
-.results button:hover,.results button:focus-visible{background:#eef5fb}
+.results button:hover,.results button:focus-visible{background:#fbf1ee}
 .results .plus{background:var(--bleu);color:#fff;border-radius:4px;padding:0 6px;flex:none}
 .results button.added .plus{background:#1e8449}
 /* Lignes d'étiquettes */
 .rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .rows li{border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center}
-.rows li.over,.rows li.on{background:#eef5fb;border-color:var(--bleu)}
+.rows li.over,.rows li.on{background:#fbf1ee;border-color:var(--bleu)}
 .side .find{color:var(--bleu);font-size:.95rem}
 .ph{width:52px;height:52px;border-radius:6px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;font-size:.68rem;color:var(--muted);text-align:center;line-height:1.1;background:#fafbfc}
 .ph img{width:100%;height:100%;object-fit:contain;background:#fff}
@@ -83,7 +83,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .flds .arrow{padding:6px 2px;text-align:center;font-weight:700}
 .flds input,.flds select{font-size:.84rem;padding:6px 8px}
 .flds .dup{font:inherit;font-size:.78rem;font-weight:600;color:var(--bleu);background:#fff;border:1px solid var(--bleu);border-radius:6px;cursor:pointer;padding:4px 6px;white-space:nowrap}
-.flds .dup:hover{background:#eef5fb}
+.flds .dup:hover{background:#fbf1ee}
 .flds .dup:focus-visible{outline:2px solid var(--bleu);outline-offset:1px}
 .ph svg{width:70%;height:70%}
 .lab .img svg{width:80%;height:80%}
@@ -173,7 +173,7 @@ label:has(> #logopos){display:none!important}
     <header>
       <a href="../">← Tous les outils</a>
       <h1>Étiquettes de bacs</h1>
-      <p>Les petites étiquettes bleues des bacs : photo, nom et caractéristique en gros. Imprime sur A4 et découpe le long des pointillés.</p>
+      <p>Les petites étiquettes des bacs : photo, nom et caractéristique en gros. Imprime sur A4 et découpe le long des pointillés.</p>
     </header>
 
     <fieldset>
@@ -232,7 +232,7 @@ label:has(> #logopos){display:none!important}
         <label>Écriture en gros<select id="fb"><option value="0.75">Petite</option><option value="1" selected>Normale</option><option value="1.25">Grande</option><option value="1.5">Très grande</option><option value="1.8">Énorme</option></select></label>
       </div>
       <small class="hint">Pour toutes les étiquettes. Si un texte est trop long pour l'étiquette, il est réduit tout seul pour rester entier.</small>
-      <label>Logo Brico Cash
+      <label>Logo
         <select id="logopos">
           <option value="top" selected>En haut à droite (plus de place pour écrire)</option>
           <option value="mid">À droite, au milieu</option>
@@ -377,7 +377,7 @@ function paint(){
     all.slice(p, p + perPage).forEach(it => {
       const pos = "none", withLogo = pos !== "none";
       const l = document.createElement("div"); l.className = "lab" + (it.img || it.icon ? "" : " noimg") + (withLogo ? " logo" : "") + (it.arrow ? " arw" : "") + (pos === "top" ? " top" : "") + ((it.big || "").trim() ? "" : " nobig");
-      l.innerHTML = `<div class="lab-in"><div class="img"></div><div class="txt"><div class="nm"></div><div class="big"></div></div>${withLogo ? '<div class="lg"><img alt="Brico Cash"></div>' : ""}${it.arrow ? `<div class="ar">${arrowSvg(it.arrow)}</div>` : ""}</div>`;
+      l.innerHTML = `<div class="lab-in"><div class="img"></div><div class="txt"><div class="nm"></div><div class="big"></div></div>${withLogo ? '<div class="lg"><img alt=""></div>' : ""}${it.arrow ? `<div class="ar">${arrowSvg(it.arrow)}</div>` : ""}</div>`;
       if(withLogo) l.querySelector(".lg img").src = LOGO;
       if(it.img){ const im = document.createElement("img"); im.src = it.img; im.alt = ""; l.querySelector(".img").appendChild(im); }
       else if(it.icon) l.querySelector(".img").innerHTML = iconSvg(it.icon, "#2b1b1c");

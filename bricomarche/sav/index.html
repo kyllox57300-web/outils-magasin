@@ -3319,9 +3319,9 @@ function drawEdit(){
   SC.k = maxW / scanSrc.width; cv.width = Math.round(scanSrc.width * SC.k); cv.height = Math.round(scanSrc.height * SC.k);
   const x = cv.getContext("2d"); x.drawImage(scanSrc, 0, 0, cv.width, cv.height);
   const q = scanQuad.map(([a, b]) => [a * SC.k, b * SC.k]);
-  x.fillStyle = "rgba(0,120,191,.18)"; x.strokeStyle = "#fab61f"; x.lineWidth = 3;
+  x.fillStyle = "rgba(227,6,19,.12)"; x.strokeStyle = "#e30613"; x.lineWidth = 3;
   x.beginPath(); q.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); x.stroke();
-  q.forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 13, 0, Math.PI * 2); x.fillStyle = "rgba(250,182,31,.9)"; x.fill(); x.lineWidth = 3; x.strokeStyle = "#075a93"; x.stroke(); });
+  q.forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 13, 0, Math.PI * 2); x.fillStyle = "rgba(227,6,19,.9)"; x.fill(); x.lineWidth = 3; x.strokeStyle = "#2b1b1c"; x.stroke(); });
 }
 let drag = -1;
 $("scCv").addEventListener("pointerdown", e => {

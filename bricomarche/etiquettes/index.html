@@ -160,7 +160,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 <style id="bricomarche">
 
 :root{--display:"Oswald","Arial Narrow",Arial,sans-serif}
-.lab .lg{background:none;padding:0;border-radius:0}
+.lab .lg{background:none;padding:0;border-radius:0;flex-direction:column;align-items:center;gap:.25mm}
+.lab .lg b{display:block;color:#fff;font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.28em;margin-right:-.28em;line-height:1;font-size:calc(var(--logow) * .085)}
 /* Logo en haut à droite : sur sa propre petite ligne, le nom garde toute la largeur */
 .lab.top .lab-in{grid-template-rows:auto auto minmax(0,1fr)}
 .lab.top .img{grid-row:1/4}
@@ -385,7 +386,7 @@ function paint(){
     all.slice(p, p + perPage).forEach(it => {
       const pos = $("logopos").value, withLogo = pos !== "none";
       const l = document.createElement("div"); l.className = "lab" + (it.img || it.icon ? "" : " noimg") + (withLogo ? " logo" : "") + (it.arrow ? " arw" : "") + (pos === "top" ? " top" : "") + ((it.big || "").trim() ? "" : " nobig");
-      l.innerHTML = `<div class="lab-in"><div class="img"></div><div class="txt"><div class="nm"></div><div class="big"></div></div>${withLogo ? '<div class="lg"><img alt=""></div>' : ""}${it.arrow ? `<div class="ar">${arrowSvg(it.arrow)}</div>` : ""}</div>`;
+      l.innerHTML = `<div class="lab-in"><div class="img"></div><div class="txt"><div class="nm"></div><div class="big"></div></div>${withLogo ? '<div class="lg"><img alt=""><b>Hayange</b></div>' : ""}${it.arrow ? `<div class="ar">${arrowSvg(it.arrow)}</div>` : ""}</div>`;
       if(withLogo) l.querySelector(".lg img").src = LOGO;
       if(it.img){ const im = document.createElement("img"); im.src = it.img; im.alt = ""; l.querySelector(".img").appendChild(im); }
       else if(it.icon) l.querySelector(".img").innerHTML = iconSvg(it.icon, "#2b1b1c");

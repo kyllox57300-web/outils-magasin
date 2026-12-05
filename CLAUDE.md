@@ -73,7 +73,8 @@ Bandeau de rack 280 × 100 (économie d'encre cochée d'office : fond blanc) : b
   Pas de logo sur les affiches NOE (le guide n'en met pas). **Logo officiel** : extrait tel quel du guide image prix (images détourées),
   rangé dans `bricomarche/logos/` (`logo-clair.png` pour fond foncé : BRICO blanc + MARCHÉ rouge ; `logo-fonce.png` pour fond clair).
   Ne jamais le redessiner ni le recomposer en texte. Étiquettes de bacs : version claire sur le fond brun, en haut à droite sur sa propre ligne.
-  Panneaux, feuilles QR, feuille SAV : version foncée + « HAYANGE » dessous, dans un cartouche blanc sur bande kraft (comme « FAMECK » sous le logo Brico Cash).
+  Panneaux, feuilles QR, feuille SAV : version foncée + « HAYANGE » dessous, dans un cartouche blanc sur bande kraft. « HAYANGE » est fait comme « FAMECK » sous le logo Brico Cash :
+  Montserrat Extra-Bold, brun du logo `#361f21` (blanc sur les étiquettes), centré, collé sous le logo, lettres peu espacées.
   Étiquettes : « HAYANGE » en blanc sous le logo. Calculateurs et accueil : version claire + « Hayange ».
 - `affiches/` : les 8 affiches **NOE** — fond de rayon : Générique, 1ers prix, Prix bas, Exclu, À saisir ; opérations : Promo, Soldes, Déstockage
   (prix barré, remise %, dates ; « - XX % » seulement sur Soldes ; Déstockage = « jusqu'à épuisement des stocks »).

@@ -1,6 +1,6 @@
 # Outils du magasin Brico Cash Fameck
 
-Site statique publié par GitHub Pages : https://kyllox57300-web.github.io/outils-magasin/ (ancien lien : …/reglages-t7200/, dépôt renommé en déc. 2026 ; les feuilles QR et la feuille SAV imprimées avant ont été réimprimées)
+Site statique publié par GitHub Pages : https://kyllox57300-web.github.io/outils-magasin/ (ancien lien : …/reglages-t7200/, dépôt renommé en déc. 2026 ; les feuilles QR et la feuille SAV imprimées avec l’ancien lien sont à réimprimer)
 Chaque outil est **un seul fichier `index.html` autonome** (logo, polices de secours et bibliothèques intégrés),
 pour pouvoir aussi être copié sur le serveur du magasin et marcher sans Internet.
 

@@ -671,7 +671,7 @@ const $ = id => document.getElementById(id);
 const EMOS = [["🎁","Cadeau"],["📦","Carton"],["🚚","Camion"],["🏃","Course"],["🛠️","Outils"],["💅","Beauté"],["🎨","Peinture"],["🧹","Balai"],["🔒","Cadenas"],["🎄","Sapin"],["🎉","Fête"],["⏰","Réveil"],["🙏","Merci"],["😅","Oups"],["👋","Coucou"],["➡️","Flèche"],["🛒","Chariot"],["📢","Annonce"],["❤️","Cœur"],["🖤","Cœur noir"],["🛍️","Shopping"],["⚠️","Attention"],["✏️","Correction"],["🚫","Interdit"],["💳","Carte bancaire"],["💶","Billets"],["⚡","Éclair"],["", "Aucune"]];
 const TPL = [
   {id: "blackfriday", e: "🖤", name: "Black Friday", tone: "bf", title: "Black Friday",
-   text: "Des prix encore plus bas sur une sélection de produits.\nEn quantité limitée : premiers arrivés, premiers servis !", detail: "", detailLabel: "Précision (facultatif)", dateLabel: "Du", dp: "Le", date2: true, foot: "Bricomarché"},
+   text: "Des prix encore plus bas sur une sélection de produits.\nEn quantité limitée : premiers arrivés, premiers servis !", detail: "", detailLabel: "Précision (facultatif)", dateLabel: "Du", dp: "Le", date2: true, foot: "Bricomarché Hayange"},
   {id: "rupture", e: "📦", name: "Rupture de stock", title: "Victime de son succès !",
    text: "Ce produit est parti plus vite que prévu.\nOn a déjà relancé notre fournisseur, il revient très vite !", detail: "", dateLabel: "Retour prévu le", dp: "Retour prévu le", foot: "Désolés pour la gêne · Merci de votre patience"},
   {id: "travaux", e: "💅", name: "Rayon en travaux", title: "Ce rayon se refait une beauté",
@@ -679,7 +679,7 @@ const TPL = [
   {id: "demenage", e: "🏃", name: "Rayon déplacé", title: "On a déménagé !",
    text: "Ce rayon a changé de place.\nVous le trouverez maintenant :", detail: "Allée …", detailLabel: "Nouvel emplacement", foot: "Un doute ? Demandez à un vendeur"},
   {id: "arrivage", e: "🚚", name: "Arrivage à venir", title: "Ça arrive !",
-   text: "Un nouvel arrivage est en route.\nPrix bas, en quantité limitée : soyez là dès l'ouverture !", detail: "Dès 7 h", detailLabel: "Heure", dateLabel: "Arrivage le", dp: "Le", foot: "Bricomarché"},
+   text: "Un nouvel arrivage est en route.\nPrix bas, en quantité limitée : soyez là dès l'ouverture !", detail: "Dès 7 h", detailLabel: "Heure", dateLabel: "Arrivage le", dp: "Le", foot: "Bricomarché Hayange"},
   {id: "fermeture", e: "🔒", name: "Fermeture exceptionnelle", title: "Fermeture exceptionnelle",
    text: "Votre magasin sera exceptionnellement fermé.\nOn se retrouve très vite !", detail: "", detailLabel: "Motif (facultatif)", dateLabel: "Fermé le", dp: "Le", date2: true, foot: "Merci de votre compréhension"},
   {id: "horaires", e: "🎄", name: "Horaires des fêtes", title: "Horaires des fêtes",
@@ -687,7 +687,7 @@ const TPL = [
   {id: "livraison", e: "🚚", name: "Livraison", title: "Trop lourd ? On vous livre !",
    text: "Plaques, isolant, matériaux… pas besoin de remorque.\nOn vous livre à domicile ou sur votre chantier.", detail: "Renseignements à l'accueil", detailLabel: "Infos (tarif, zone, délai…)", foot: "Demandez à un vendeur"},
   {id: "cartecadeau", e: "🎁", name: "Carte cadeau", title: "Carte cadeau",
-   text: "Pas d'idée de cadeau ?\nOffrez la carte cadeau Bricomarché : ils choisissent, vous êtes tranquille !", detail: "En vente à l'accueil", detailLabel: "Infos (montants, où l'acheter…)", foot: "Bricomarché"},
+   text: "Pas d'idée de cadeau ?\nOffrez la carte cadeau Bricomarché : ils choisissent, vous êtes tranquille !", detail: "En vente à l'accueil", detailLabel: "Infos (montants, où l'acheter…)", foot: "Bricomarché Hayange"},
   {id: "location", e: "🛠️", name: "Location de matériel", title: "Pas besoin d'acheter : louez !",
    text: "Besoin d'un outil pour un seul chantier ?\nLouez-le pour la durée de vos travaux.", detail: "Renseignements à l'accueil", detailLabel: "Infos (matériel, tarifs, caution…)", foot: "Demandez à un vendeur"},
   {id: "erratum", e: "✏️", name: "Erratum", title: "Erratum",
@@ -697,7 +697,7 @@ const TPL = [
   {id: "retire", e: "🚫", name: "Retiré de la vente", title: "Produit retiré de la vente",
    text: "Ce produit n'est plus disponible à la vente.\nUn vendeur peut vous proposer une alternative.", detail: "", detailLabel: "Précision (facultatif)", foot: "Merci de votre compréhension"},
   {id: "finoffre", e: "⏰", name: "Offre terminée", title: "Offre terminée",
-   text: "Cette offre est terminée.\nRestez attentifs : d'autres bonnes affaires arrivent très vite !", detail: "", detailLabel: "Précision (facultatif)", foot: "Bricomarché"},
+   text: "Cette offre est terminée.\nRestez attentifs : d'autres bonnes affaires arrivent très vite !", detail: "", detailLabel: "Précision (facultatif)", foot: "Bricomarché Hayange"},
   {id: "cb", e: "💳", name: "Paiement CB indisponible", title: "Paiement par carte indisponible",
    text: "Notre terminal de paiement fait une pause.\nMerci de régler en espèces ou à une autre caisse.", detail: "", detailLabel: "Précision (facultatif)", foot: "Désolés pour la gêne"},
   {id: "cbonly", e: "💳", name: "Caisse CB uniquement", title: "Carte bancaire uniquement",
@@ -713,11 +713,11 @@ const TPL = [
   {id: "panne", e: "😅", name: "Hors service", title: "Oups, en panne !",
    text: "Cet appareil fait des siennes.\nOn s'en occupe, il sera vite réparé.", detail: "", detailLabel: "Précision (facultatif)", foot: "Désolés pour la gêne"},
   {id: "recrute", e: "📢", name: "On recrute", title: "On recrute !",
-   text: "Vous aimez le bricolage et le contact client ?\nRejoignez l'équipe Bricomarché.", detail: "Déposez votre CV à l'accueil", detailLabel: "Comment postuler", foot: "Bricomarché"},
+   text: "Vous aimez le bricolage et le contact client ?\nRejoignez l'équipe Bricomarché Hayange.", detail: "Déposez votre CV à l'accueil", detailLabel: "Comment postuler", foot: "Bricomarché Hayange"},
   {id: "bandeau", e: "", name: "Bandeau produit (haut de rack)", fmt: "2800x1000", title: "Croisillons",
-   text: "Réutilisables ou autonivelants :\ntout pour un carrelage bien aligné", detail: "1,5 · 2 · 3 · 4 · 5 mm", detailLabel: "Tailles, modèles (facultatif)", foot: "Bricomarché"},
+   text: "Réutilisables ou autonivelants :\ntout pour un carrelage bien aligné", detail: "1,5 · 2 · 3 · 4 · 5 mm", detailLabel: "Tailles, modèles (facultatif)", foot: "Bricomarché Hayange"},
   {id: "libre", e: "👋", name: "Panneau libre", title: "Votre titre",
-   text: "Votre message ici.", detail: "", detailLabel: "Précision (facultatif)", foot: "Bricomarché"}
+   text: "Votre message ici.", detail: "", detailLabel: "Précision (facultatif)", foot: "Bricomarché Hayange"}
 ];
 let tpl = TPL[0];
 

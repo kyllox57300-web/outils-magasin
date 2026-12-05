@@ -16,7 +16,7 @@ pour pouvoir aussi être copié sur le serveur du magasin et marcher sans Intern
 | `sav/` | Photos SAV : le téléphone envoie les photos d'un n° de dossier, le PC les reçoit, les enregistre puis les supprime (Firebase du propriétaire, projet `depenses-noel` partagé avec l'appli « dépenses de Noël » : Firestore + code secret du magasin) |
 | `t7200/` | Réglages Epson SureColor T7200 (`bache.ssf`, `adhesif.ssf`) |
 
-| `bricomarche/` | **Version Bricomarché** (demande du patron) : page d'accueil, `affiches/` (affiches prix NOE), et `panneaux/`, `etiquettes/`, `qr/`, `calcul/`, `sav/` aux couleurs Bricomarché |
+| `bricomarche/` | **Version Bricomarché Hayange** (demande du patron) : page d'accueil, `affiches/` (affiches prix NOE), et `panneaux/`, `etiquettes/`, `qr/`, `calcul/`, `sav/` aux couleurs Bricomarché |
 
 L'outil **Affiches prix cuisine** n'est **pas** ici : il reste sur le serveur du magasin, que l'équipe met à jour.
 

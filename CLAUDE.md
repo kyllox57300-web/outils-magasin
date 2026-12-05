@@ -70,7 +70,9 @@ Bandeau de rack 280 × 100 (économie d'encre cochée d'office : fond blanc) : b
 
 ## Bricomarché (`bricomarche/`)
 - Couleurs : rouge `#e30613`, brun foncé `#231a1b`, kraft `#c9a47a` / `#e8d6bf`, jaune `#f4e21b`. Typo : Oswald (libellés), Archivo Black (prix, accroches).
-  Pas de logo Bricomarché sur les affiches (les affiches NOE du guide n'en ont pas) ; ne pas redessiner le logo.
+  Pas de logo sur les affiches NOE (le guide n'en met pas). **Logo officiel** : extrait tel quel du guide image prix (images détourées),
+  rangé dans `bricomarche/logos/` (`logo-clair.png` pour fond foncé : BRICO blanc + MARCHÉ rouge ; `logo-fonce.png` pour fond clair).
+  Ne jamais le redessiner ni le recomposer en texte. Étiquettes de bacs : version claire sur le fond brun, en haut à droite sur sa propre ligne.
 - `affiches/` : les 8 affiches **NOE** — fond de rayon : Générique, 1ers prix, Prix bas, Exclu, À saisir ; opérations : Promo, Soldes, Déstockage
   (prix barré, remise %, dates ; « - XX % » seulement sur Soldes ; Déstockage = « jusqu'à épuisement des stocks »).
   Code-barres **EAN-13** dessiné en SVG (vérifié au lecteur). Formats A6, A5, A4, A3, 60 × 80, 80 × 120. Même export Excel que Brico Cash.

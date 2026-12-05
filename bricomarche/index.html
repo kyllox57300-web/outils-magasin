@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outils Bricomarché</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--acc:#d7051f;--brun:#2b1b1c;--kraft:#c9a47a;--bg:#f3eee8;--surface:#fff;--line:#e0d6cb;--muted:#6b5e57;--txt:#1b1b1b;
+  --ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--cond:"Oswald","Arial Narrow",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1414;--surface:#241c1c;--line:#3a2e2c;--muted:#b9aaa2;--txt:#f1ebe7}}
+:root[data-theme="dark"]{--bg:#1a1414;--surface:#241c1c;--line:#3a2e2c;--muted:#b9aaa2;--txt:#f1ebe7}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--txt);font-family:var(--ui);line-height:1.45}
+.hero{background:var(--kraft);color:#fff;padding:34px 16px 46px;clip-path:polygon(0 0,100% 0,100% 82%,0 100%)}
+.hero .in{max-width:980px;margin:0 auto}
+.hero h1{font-family:var(--cond);font-weight:700;text-transform:uppercase;font-size:clamp(2rem,6vw,3.2rem);line-height:1;margin:0;
+  display:inline-block;background:var(--brun);padding:.18em .45em;transform:rotate(-2deg);position:relative}
+.hero h1::before,.hero h1::after{content:"";position:absolute;width:1.4em;height:.22em;background:var(--acc)}
+.hero h1::before{left:-.35em;top:-.08em;transform:rotate(-30deg)}
+.hero h1::after{right:-.35em;bottom:-.08em;transform:rotate(-30deg)}
+.hero p{margin:22px 0 0;color:#fff;font-weight:500;max-width:60ch;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+main{max-width:980px;margin:0 auto;padding:10px 16px 48px;display:flex;flex-direction:column;gap:26px}
+h2{font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.02em;margin:0 0 10px;font-size:1.25rem;color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.tool{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:6px;position:relative;
+  border-top:4px solid var(--acc);transition:transform .15s,box-shadow .15s}
+a.tool:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(40,20,10,.14)}
+a.tool:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tool .ico{font-size:1.6rem}
+.tool strong{font-size:1.05rem}
+.tool .d{color:var(--muted);font-size:.9rem}
+.tool .go{margin-top:auto;color:var(--acc);font-weight:700;font-size:.9rem}
+.tool.soon{border-top-color:var(--kraft);opacity:.75}
+.tool.soon .go{color:var(--muted)}
+footer{color:var(--muted);font-size:.82rem;text-align:center}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+  <h1>Outils Bricomarché</h1>
+  <p>Affiches prix et outils du magasin, d'après le guide image prix de l'enseigne. Les fichiers que tu ouvres restent sur ton PC : rien n'est envoyé sur Internet.</p>
+</div></header>
+<main>
+  <section>
+    <h2>Affiches prix</h2>
+    <div class="grid">
+      <a class="tool" href="affiches/"><span class="ico" aria-hidden="true">🏷️</span><strong>Affiches prix NOE</strong>
+        <span class="d">Générique, 1ers prix, Prix bas, Exclu, À saisir, Promo, Soldes, Déstockage : depuis l'export Excel ou à la main, de l'A6 au 80 × 120.</span>
+        <span class="go">Ouvrir →</span></a>
+    </div>
+  </section>
+  <section>
+    <h2>À adapter si besoin</h2>
+    <div class="grid">
+      <div class="tool soon"><span class="ico" aria-hidden="true">📢</span><strong>Panneaux magasin</strong><span class="d">Rupture, travaux, caisses, carte cadeau…</span><span class="go">Pas encore fait</span></div>
+      <div class="tool soon"><span class="ico" aria-hidden="true">🏷️</span><strong>Étiquettes de bacs</strong><span class="d">Petites étiquettes avec pictogramme et flèche.</span><span class="go">Pas encore fait</span></div>
+      <div class="tool soon"><span class="ico" aria-hidden="true">🔳</span><strong>QR et calculateurs</strong><span class="d">Le client calcule la quantité qu'il lui faut.</span><span class="go">Pas encore fait</span></div>
+      <div class="tool soon"><span class="ico" aria-hidden="true">🔧</span><strong>Photos SAV et scanner</strong><span class="d">Du téléphone au PC du SAV.</span><span class="go">Pas encore fait</span></div>
+    </div>
+  </section>
+  <footer>Outils internes du magasin · d'après le guide image prix Bricomarché (11/2026)</footer>
+</main>
+</body>
+</html>

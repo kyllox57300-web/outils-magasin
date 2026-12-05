@@ -16,6 +16,8 @@ pour pouvoir aussi être copié sur le serveur du magasin et marcher sans Intern
 | `sav/` | Photos SAV : le téléphone envoie les photos d'un n° de dossier, le PC les reçoit, les enregistre puis les supprime (Firebase du propriétaire, projet `depenses-noel` partagé avec l'appli « dépenses de Noël » : Firestore + code secret du magasin) |
 | `t7200/` | Réglages Epson SureColor T7200 (`bache.ssf`, `adhesif.ssf`) |
 
+| `bricomarche/` | **Version Bricomarché** (demande du patron) : page d'accueil + `affiches/` (affiches prix NOE du guide image prix 11/2026) |
+
 L'outil **Affiches prix cuisine** n'est **pas** ici : il reste sur le serveur du magasin, que l'équipe met à jour.
 
 ## Règles à respecter
@@ -65,3 +67,12 @@ Les autres bandeaux (Arrivage, Prix choc…) et le modèle « Arrivages de la ch
 Réglages validés : bâche intissée 1000 mm = Enhanced Matte Paper ; adhésif Folex SIVC 914 mm = Premium Glossy Photo Paper ;
 taille A0, « Ajuster à la largeur » décoché, impression des PDF en « Taille réelle » depuis Acrobat.
 Bandeau de rack 280 × 100 (économie d'encre cochée d'office : fond blanc) : bâche 1000 mm, taille définie par l'utilisateur 1000 × 2800 mm, « Taille réelle ».
+
+## Bricomarché (`bricomarche/`)
+- Couleurs : rouge `#e30613`, brun foncé `#231a1b`, kraft `#c9a47a` / `#e8d6bf`, jaune `#f4e21b`. Typo : Oswald (libellés), Archivo Black (prix, accroches).
+  Pas de logo Bricomarché sur les affiches (les affiches NOE du guide n'en ont pas) ; ne pas redessiner le logo.
+- `affiches/` : les 8 affiches **NOE** — fond de rayon : Générique, 1ers prix, Prix bas, Exclu, À saisir ; opérations : Promo, Soldes, Déstockage
+  (prix barré, remise %, dates ; « - XX % » seulement sur Soldes ; Déstockage = « jusqu'à épuisement des stocks »).
+  Code-barres **EAN-13** dessiné en SVG (vérifié au lecteur). Formats A6, A5, A4, A3, 60 × 80, 80 × 120. Même export Excel que Brico Cash.
+- Les étiquettes Mercalys (Le bon choix, Pensez-y, Petits prix, Maintenant !, Promo !) ne sont **pas** faites. Le patron dira ce qui est inutile.
+

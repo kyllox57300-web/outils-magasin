@@ -509,11 +509,13 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   padding:calc(22*var(--u)) calc(60*var(--u));text-align:center;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='250' viewBox='0 0 1000 250' preserveAspectRatio='none'%3E%3Cpolygon points='-330,0 -290,0 -423,250 -463,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='-220,0 -180,0 -313,250 -353,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='-110,0 -70,0 -203,250 -243,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='0,0 40,0 -93,250 -133,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='110,0 150,0 17,250 -23,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='220,0 260,0 127,250 87,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='330,0 370,0 237,250 197,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='440,0 480,0 347,250 307,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='550,0 590,0 457,250 417,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='660,0 700,0 567,250 527,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='770,0 810,0 677,250 637,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='880,0 920,0 787,250 747,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='990,0 1030,0 897,250 857,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='1100,0 1140,0 1007,250 967,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='1210,0 1250,0 1117,250 1077,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='1320,0 1360,0 1227,250 1187,250' fill='rgba%28255,255,255,0.18%29'/%3E%3Cpolygon points='1430,0 1470,0 1337,250 1297,250' fill='rgba%28255,255,255,0.18%29'/%3E%3C/svg%3E");background-size:calc(1000*var(--u)) 100%;background-repeat:repeat-x;background-position:center}
 .p-band span{font-family:var(--display);color:var(--bleu-f);font-size:calc(var(--bandfs,150)*var(--u));line-height:1;letter-spacing:.01em;text-transform:uppercase;display:block}
-.p-main{flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(22*var(--u));padding:calc(40*var(--u)) calc(60*var(--u)) calc(20*var(--u));text-align:center;min-height:0}
-.p-name{font-family:var(--display);color:var(--bleu-f);font-size:calc(var(--namefs,100)*var(--k,1)*var(--u));line-height:1.02;text-transform:uppercase;text-wrap:balance;margin:0}
+.p-main{flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:calc(22*var(--u));padding:calc(40*var(--u)) calc(60*var(--u)) calc(20*var(--u));text-align:center;min-height:0}
+.p-name{font-family:var(--display);overflow-wrap:anywhere;color:var(--bleu-f);font-size:calc(var(--namefs,100)*var(--k,1)*var(--u));line-height:1.02;text-transform:uppercase;text-wrap:balance;margin:0}
 /* La photo garde une vraie hauteur : c'est le texte et la photo ensemble qui rétrécissent si besoin */
-.p-photo{flex:none;height:calc(320*var(--k,1)*var(--u));width:auto;max-width:100%;object-fit:contain}
-.p-details{font-weight:700;font-size:calc(var(--detfs,44)*var(--k,1)*var(--u));line-height:1.25;color:var(--txt);margin:0;white-space:pre-line}
+.p-photo{flex:none;height:calc(320*var(--k,1)*var(--kph,1)*var(--u));width:auto;max-width:100%;object-fit:contain}
+/* Lignes vides : pas d'espace perdu (la place va à la photo et au nom) */
+.p-main>.p-details:empty,.p-main>.p-ref:empty{display:none}
+.p-details{font-weight:700;overflow-wrap:anywhere;font-size:calc(var(--detfs,44)*var(--k,1)*var(--u));line-height:1.25;color:var(--txt);margin:0;white-space:pre-line}
 .p-ref{font-weight:500;color:var(--gris);font-size:calc(26*var(--u))}
 .p-price{display:flex;flex-direction:column;align-items:center;gap:calc(10*var(--u));padding:0 calc(50*var(--u)) calc(26*var(--u))}
 .p-old{display:flex;align-items:center;gap:calc(26*var(--u))}
@@ -583,8 +585,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   gap:calc(26*var(--u));padding:calc(40*var(--u)) calc(40*var(--u)) calc(26*var(--u))}
 .p-cell{--kp:var(--ck,1);border:calc(5*var(--u)) solid var(--jaune);border-radius:calc(24*var(--u));padding:calc(18*var(--u));
   display:flex;flex-direction:column;align-items:center;justify-content:space-around;gap:calc(8*var(--u));text-align:center;overflow:hidden;min-height:0;min-width:0}
-.c-name{font-family:var(--display);color:var(--bleu-f);text-transform:uppercase;line-height:1.05;text-wrap:balance;font-size:calc(var(--cs)*var(--ck,1)*92*var(--u))}
-.c-det{font-weight:700;white-space:pre-line;line-height:1.2;font-size:calc(var(--cs)*var(--ck,1)*52*var(--u))}
+.c-name{font-family:var(--display);overflow-wrap:anywhere;color:var(--bleu-f);text-transform:uppercase;line-height:1.05;text-wrap:balance;font-size:calc(var(--cs)*var(--ck,1)*92*var(--u))}
+.c-det{font-weight:700;overflow-wrap:anywhere;white-space:pre-line;line-height:1.2;font-size:calc(var(--cs)*var(--ck,1)*52*var(--u))}
 .c-unit{font-weight:800;color:var(--bleu-f);text-transform:uppercase;font-size:calc(var(--cs)*var(--ck,1)*58*var(--u))}
 .p-cell .p-price{padding:0;gap:calc(6*var(--u))}
 .p-cell .p-big{padding:calc(14*var(--u)) calc(26*var(--u)) calc(12*var(--u));border-radius:calc(18*var(--u))}
@@ -944,17 +946,20 @@ function posterTg(list, G){
 }
 function shrink(p){
   const box = p.querySelector(".p-main"); if(!box) return shrinkTg(p);
-  let k = 1, kp = 1;
-  const set = () => { p.style.setProperty("--k", k.toFixed(2)); p.style.setProperty("--kp", kp.toFixed(2)); };
+  // D'abord le nom (et la photo), puis le prix, puis la photo seule ; en dernier recours on réduit encore un peu le tout
+  let k = 1, kp = 1, kph = 1;
+  const set = () => { p.style.setProperty("--k", k.toFixed(2)); p.style.setProperty("--kp", kp.toFixed(2)); p.style.setProperty("--kph", kph.toFixed(2)); };
   set();
-  for(let i = 0; i < 40 && box.scrollHeight > box.clientHeight + 1; i++){
-    if(k > 0.55) k -= 0.04; else if(kp > 0.6) kp -= 0.04; else break; set();
+  for(let i = 0; i < 80 && box.scrollHeight > box.clientHeight + 1; i++){
+    if(k > 0.55) k -= 0.04; else if(kp > 0.6 || kph > 0.55){ kp = Math.max(0.6, kp - 0.04); kph = Math.max(0.55, kph - 0.05); } else if(kph > 0.3) kph -= 0.05; else if(k > 0.35){ k -= 0.03; kp = Math.max(0.4, kp - 0.03); } else break; set();
   }
 }
 function shrinkTg(p){
   p.querySelectorAll(".p-cell").forEach(c => {
-    let k = 1; c.style.setProperty("--ck", 1);
-    for(let i = 0; i < 30 && (c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1) && k > 0.4; i++){ k -= 0.04; c.style.setProperty("--ck", k.toFixed(2)); }
+    // Pendant la mesure, le contenu part du haut : un débordement au-dessus serait sinon invisible
+    let k = 1; c.style.setProperty("--ck", 1); c.style.justifyContent = "flex-start";
+    for(let i = 0; i < 40 && (c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1) && k > 0.3; i++){ k -= 0.03; c.style.setProperty("--ck", k.toFixed(2)); }
+    c.style.justifyContent = "";
   });
 }
 function update(){

@@ -25,6 +25,10 @@ L'outil **Affiches prix cuisine** n'est **pas** ici : il reste sur le serveur du
   Les outils lisent l'export Excel **dans le navigateur** (colonnes LIBELLE, P VENTE, ITM 8, EAN, ECO-PART, ACTIF) ; rien n'est envoyé.
 - Interface et textes **en français**, ton simple ; tutoiement pour l'équipe, vouvoiement pour les clients (calculateurs).
 - Vérifier chaque changement : rendu à l'écran **et** PDF (la capture html2canvas ne dessine pas les dégradés répétés : utiliser une image SVG).
+- Tester aussi les **cas extrêmes**, pas seulement le modèle par défaut : photos (1 à 3, carrées / larges / hautes), titre sur deux lignes,
+  textes au maximum de leur longueur, mot très long sans espace, chaque format, économie d'encre. Contrôler que rien ne sort du cadre,
+  n'est coupé, ne se chevauche, n'est caché sous un bandeau ni illisible (même couleur que le fond). Les mesures de réduction
+  (`shrink`) se font contenu calé en haut : un débordement centré n'est pas compté par `scrollHeight`.
 
 ## Charte graphique Brico Cash (communication externe, version du 23/01/24)
 - **Couleurs** : jaune `#fab61f` (RVB 250-183-33), bleu RVB 0-120-191 (`#0078bf`), blanc, noir pour les textes,

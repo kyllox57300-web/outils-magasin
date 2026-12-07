@@ -209,7 +209,9 @@ $("zoom").addEventListener("input", () => { const p = photos[cur]; if(p){ p.zoom
 const dims = () => { const f = FORMATS.find(x => x[0] === format) || FORMATS[0]; return [f[2], f[3]]; };
 function rrect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 function wrap(ctx, text, maxW){
-  const words = text.split(/\s+/), lines = []; let line = "";
+  // Un mot plus large que la place (sans espace) est coupé en morceaux pour ne pas sortir de l'image
+  const words = [], lines = []; let line = "";
+  for(const w of text.split(/\s+/)){ let r = w; while(r.length > 1 && ctx.measureText(r).width > maxW){ let i = r.length - 1; while(i > 1 && ctx.measureText(r.slice(0, i)).width > maxW) i--; words.push(r.slice(0, i)); r = r.slice(i); } words.push(r); }
   for(const w of words){ const t = line ? line + " " + w : w; if(ctx.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t; }
   if(line) lines.push(line); return lines;
 }
@@ -273,7 +275,8 @@ function paint(ctx, p, W, H){
       ctx.font = `${fs}px "Archivo Black", "Arial Black", Arial, sans-serif`; tw = ctx.measureText(p.tag).width;
     }
     const bw = tw + 70 * u * fs / (78 * u), bh = 112 * u * fs / (78 * u);
-    if(pm && bw > room) priceBottom = bottom - bh - 34 * u;
+    // l'étiquette penche : son bout droit remonte, le prix passe au-dessus de ce bout
+    if(pm && bw > room) priceBottom = bottom - bh - bw * Math.sin(4 * Math.PI / 180) - 30 * u;
     ctx.translate(48 * u, bottom - bh); ctx.rotate(-4 * Math.PI / 180);
     ctx.shadowColor = "rgba(0,0,0,.3)"; ctx.shadowBlur = 20 * u; ctx.shadowOffsetY = 6 * u;
     const bfTag = isDark(p.tag);

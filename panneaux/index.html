@@ -530,7 +530,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   border-radius:calc(2.4*var(--u));box-shadow:0 calc(.8*var(--u)) calc(2.4*var(--u)) rgba(10,40,70,.18);display:flex;flex-direction:column;overflow:hidden}
 .g-pic .im{flex:1 1 auto;min-height:0;margin:calc(var(--pfs,70)*var(--u)*var(--pk,var(--k,1))*.05);background-size:contain;background-position:center;background-repeat:no-repeat}
 .g-pic .cap{flex:none;background:var(--jaune);color:var(--bleu-f);font-family:var(--display);text-transform:uppercase;text-align:center;line-height:1.05;white-space:nowrap;
-  font-size:calc(var(--cfs,6)*var(--u)*var(--pk,var(--k,1)));padding:calc(var(--pfs,70)*var(--u)*var(--pk,var(--k,1))*.035) calc(1*var(--u))}
+  font-size:calc(var(--cr,.086)*var(--pfs,70)*var(--u)*var(--pk,var(--k,1)));padding:calc(var(--pfs,70)*var(--u)*var(--pk,var(--k,1))*.035) calc(1*var(--u))}
 .g-pic .cap:empty{display:none}
 .sign.bf .g-pic .cap{background:#111;color:var(--jaune)}
 /* Bandeau de rack avec photos : texte au centre, cartes photos à droite (elles gardent leur taille, c'est le texte qui se réduit) */
@@ -783,11 +783,11 @@ function render(){
   const pfs = wide ? [0, 46, 44, 41][n] || 41 : land ? (n > 2 ? 56 : 66) : (n > 2 ? 52 : 70);
   pics.forEach(p => { const c = document.createElement("div"); c.className = "g-pic"; c.innerHTML = '<div class="im" role="img" aria-label="Photo du produit"></div><div class="cap"></div>';
     c.querySelector(".im").style.backgroundImage = `url("${p.src}")`; const cap = (p.cap || "").trim(); c.querySelector(".cap").textContent = cap;
-    c.style.setProperty("--cfs", Math.min(pfs * .09, pfs * .88 * .86 / (Math.max(cap.length, 6) * .74)).toFixed(2));
+    c.style.setProperty("--cr", Math.min(.09, .88 * .86 / (Math.max(cap.length, 6) * .74)).toFixed(4));
     gp.appendChild(c); });
   s.classList.toggle("haspics", pics.length > 0); s.classList.toggle("short", !$("text").value.trim() && !detailText());
   if(pics.length){ s.classList.remove("noemo"); }
-  s.style.setProperty("--pfs", pfs || 70);
+  s.style.setProperty("--pfs", pfs || 70); s.dataset.pfs = pfs || 70;
   $("gText").textContent = $("text").value.trim();
   $("gDetail").textContent = detailText();
   $("gFoot").textContent = $("foot").value.trim();
@@ -801,6 +801,16 @@ function render(){
 function shrink(){
   const s = $("sign"), body = s.querySelector(".g-body"), prev = s.style.transform; s.style.transform = "none"; s.classList.add("measuring");
   let k = 1; s.style.setProperty("--k", 1);
+  // Bandeau de rack avec photos : les cartes photos ne dépassent jamais la hauteur libre sous le titre
+  // (titre sur deux lignes = moins de place), ni plus de la moitié de la largeur, pour laisser la place au texte
+  if(s.classList.contains("wide") && pics.length){
+    const cs = getComputedStyle(body), u = s.offsetWidth / 280, n = pics.length;
+    const hFree = (body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / u;
+    const wFree = (body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / u;
+    const hasText = !!($("text").value.trim() || detailText());
+    const byW = ((hasText ? wFree * 0.5 : wFree) - (n - 1) * 5) / (n * 0.88);
+    s.style.setProperty("--pfs", Math.max(16, Math.min(+s.dataset.pfs || 46, hFree * 0.97, byW)).toFixed(2));
+  }
   for(let i = 0; i < 30 && (body.scrollHeight > body.clientHeight + 1 || body.scrollWidth > body.clientWidth + 1) && k > 0.4; i++){ k -= 0.04; s.style.setProperty("--k", k.toFixed(2)); }
   s.classList.remove("measuring"); s.style.transform = prev;
 }

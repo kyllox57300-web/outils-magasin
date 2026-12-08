@@ -7,9 +7,9 @@ pour pouvoir aussi être copié sur le serveur du magasin et marcher sans Intern
 | Dossier | Outil |
 |---|---|
 | `/` | Page d'accueil, outils rangés par usage |
-| `affiches/` | Affiches grand format (export Excel ou à la main, remise %, tête de gondole, PDF A4 → A0 ; **bandeaux** tout en largeur : rack 280 × 100 cm pour la T7200, et 297 × 105 mm imprimés 2 par feuille A4 paysage avec pointillés de découpe) |
+| `affiches/` | Affiches grand format (export Excel ou à la main, remise %, tête de gondole, PDF A4 → A0 ; **bandeaux** tout en largeur : rack 280 × 100 ou 220 × 100 cm pour la T7200, et 297 × 105 mm imprimés 2 par feuille A4 paysage avec pointillés de découpe) |
 | `prix/` | **1er prix / Prix baissé** : visuels fournis par la centrale (PDF Illustrator convertis en SVG, jamais modifiés) ; l'outil ajoute seulement produit et prix dans les zones vides (affiches A4, A5 = 2 par A4, A6 = 4 par A4 ; « Prix avant » barré + mention légale 30 jours sur Prix baissé), bandes 21 × 10 et 15 × 7,5 sous l'affiche, planches d'étiquettes 7 × 3, affiche SAS A3 et 80 × 120 avec le nombre de produits. Impression navigateur (PDF vectoriel). Pas de version Bricomarché |
-| `panneaux/` | Panneaux magasin (modèles + « Mes modèles » mémorisés sur le PC ; A4, A3, A0, bandeau de rack 280 × 100 ; jusqu'à 3 photos produit en cartes blanches avec légende jaune, marges vides coupées ; modèle « Bandeau produit ») |
+| `panneaux/` | Panneaux magasin (modèles + « Mes modèles » mémorisés sur le PC ; A4, A3, A0, bandeau de rack 280 × 100 ou 220 × 100 ; jusqu'à 3 photos produit en cartes blanches avec légende jaune, marges vides coupées ; modèle « Bandeau produit ») |
 | `etiquettes/` | Étiquettes de bacs au bleu de la charte #0078bf (pictogramme Lucide ou photo, logo en haut à droite ou au milieu, taille d'écriture au choix, bouton Dupliquer, flèche ⬆ ⬇ facultative par étiquette (bande jaune à gauche, flèche bleue), planches A4 ; bandeau 287 × 60 mm en A4 paysage) |
 | `photos/` | Photos Facebook (habillage d'une photo de rayon, partage téléphone / enregistrement PC) |
 | `qr/` | Feuilles QR à poser en rayon (mémorisées avec leur date d'impression dans la liste, pas sur la feuille ; réimpression ; toujours imprimées sur A4 : A5 = 2 par feuille, A6 = 4) |
@@ -71,7 +71,7 @@ Les autres bandeaux (Arrivage, Prix choc…) et le modèle « Arrivages de la ch
 ## T7200
 Réglages validés : bâche intissée 1000 mm = Enhanced Matte Paper ; adhésif Folex SIVC 914 mm = Premium Glossy Photo Paper ;
 taille A0, « Ajuster à la largeur » décoché, impression des PDF en « Taille réelle » depuis Acrobat.
-Bandeau de rack 280 × 100 (économie d'encre cochée d'office : fond blanc) : bâche 1000 mm, taille définie par l'utilisateur 1000 × 2800 mm, « Taille réelle ».
+Bandeau de rack 280 × 100 ou 220 × 100 (économie d'encre cochée d'office : fond blanc) : bâche 1000 mm, taille définie par l'utilisateur 1000 × 2800 mm (ou 1000 × 2200), « Taille réelle ».
 
 ## Bricomarché (`bricomarche/`)
 - Couleurs : rouge `#e30613`, brun foncé `#231a1b`, kraft `#c9a47a` / `#e8d6bf`, jaune `#f4e21b`. Typo : Oswald (libellés), Archivo Black (prix, accroches).

@@ -493,7 +493,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .sign.alert .g-detail{background:var(--rouge)}
 .g-foot{width:100%;background:var(--bleu);color:#fff;font-weight:700;padding:calc(5*var(--u)) calc(10*var(--u));font-size:calc(5.2*var(--u))}
 /* Bandeau de rack 280 × 100 cm (--u = 1 cm) : logo à gauche, titre géant, message dessous */
-.sign.wide{align-items:stretch;display:grid;grid-template-columns:calc(64*var(--u)) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.sign.wide{align-items:stretch;display:grid;grid-template-columns:calc(var(--lc,64)*var(--u)) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
 .sign.wide .g-top{grid-column:1;grid-row:1/-1;padding:0 calc(7*var(--u));align-items:center}
 .sign.wide .g-top img{height:auto;width:100%;border-radius:calc(2*var(--u));padding:calc(1.4*var(--u))}
 .sign.wide .g-band{grid-column:2;grid-row:1;width:auto;margin:calc(6*var(--u)) calc(-4*var(--u)) 0 calc(-2*var(--u));transform:rotate(-1deg);padding:calc(3.5*var(--u)) calc(10*var(--u))}
@@ -610,11 +610,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
           <option value="420x297">A3 paysage</option>
           <option value="841x1189">A0 (T7200)</option>
           <option value="2800x1000">Bandeau de rack 280 × 100 cm (T7200)</option>
+          <option value="2200x1000">Bandeau de rack 220 × 100 cm (T7200)</option>
         </select>
       </label>
       <label class="check"><span><input type="checkbox" id="eco"> Économie d'encre (fond blanc)</span><small>La couleur reste sur les lettres et quelques traits : beaucoup moins d'encre, surtout en grand format.</small></label>
-      <p class="tip" id="wideTip" hidden>Bandeau 280 × 100 : sur la T7200, mets la <b>bâche 1000 mm</b>, puis dans les propriétés de l'imprimante
-        choisis une <b>taille définie par l'utilisateur de 1000 × 2800 mm</b> (au lieu de A0). Imprime le PDF en <b>« Taille réelle »</b> depuis Acrobat.</p>
+      <p class="tip" id="wideTip" hidden>Bandeau <span id="wtA">280</span> × 100 : sur la T7200, mets la <b>bâche 1000 mm</b>, puis dans les propriétés de l'imprimante
+        choisis une <b>taille définie par l'utilisateur de 1000 × <span id="wtB">2800</span> mm</b> (au lieu de A0). Imprime le PDF en <b>« Taille réelle »</b> depuis Acrobat.</p>
       <div class="btns">
         <button type="button" class="btn" id="print">Imprimer</button>
         <button type="button" class="btn ghost" id="pdf">Enregistrer en PDF</button>
@@ -764,19 +765,21 @@ function render(){
   const [w, h] = $("format").value.split("x").map(Number);
   // Bandeau très allongé (rack) : mise en page en largeur, 1 unité = 1 cm
   const wide = w / h > 2, land = w > h;
-  const W0 = wide ? 280 : land ? 297 : 210, H0 = wide ? 100 : land ? 210 : 297;
+  const W0 = wide ? w / 10 : land ? 297 : 210, H0 = wide ? h / 10 : land ? 210 : 297;
   s.style.setProperty("--w", W0); s.style.setProperty("--h", H0);
   s.style.setProperty("--u", (w / W0) + "mm");
   s.classList.toggle("wide", wide); s.classList.toggle("noemo", !$("emo").value);
   if(wide) s.style.setProperty("--bfs", 9); else s.style.removeProperty("--bfs");
-  $("wideTip").hidden = !wide;
+  // Bandeau 220 : colonne du logo un peu plus étroite
+  if(wide) s.style.setProperty("--lc", Math.min(64, Math.round(W0 * .229))); else s.style.removeProperty("--lc");
+  $("wideTip").hidden = !wide; $("wtA").textContent = w / 10; $("wtB").textContent = w;
   $("pagesize").textContent = `@page{size:${w}mm ${h}mm;margin:0}`;
   const title = $("title").value.trim() || " ";
   $("gTitle").textContent = title;
   // Titre long : prévu sur deux lignes ; le mot le plus long doit tenir sur une ligne
   const eff = title.length > (wide ? 20 : 14) ? Math.ceil(title.length / 2) + 2 : Math.max(title.length, 8);
   const longest = Math.max(...title.split(/\s+/).map(w => w.length), 4);
-  const avail = wide ? 196 : land ? 260 : 180;
+  const avail = wide ? W0 - Math.min(64, Math.round(W0 * .229)) - 20 : land ? 260 : 180;
   s.style.setProperty("--tfs", Math.min(wide ? 27 : land ? 22 : 17, avail / (eff * (wide ? 0.8 : 0.72)), avail / (longest * 0.8)).toFixed(1));
   $("gEmo").textContent = $("emo").value; $("gEmo").hidden = !$("emo").value || pics.length > 0;
   const gp = $("gPics"); gp.innerHTML = "", n = pics.length;
@@ -804,7 +807,7 @@ function shrink(){
   // Bandeau de rack avec photos : les cartes photos ne dépassent jamais la hauteur libre sous le titre
   // (titre sur deux lignes = moins de place), ni plus de la moitié de la largeur, pour laisser la place au texte
   if(s.classList.contains("wide") && pics.length){
-    const cs = getComputedStyle(body), u = s.offsetWidth / 280, n = pics.length;
+    const cs = getComputedStyle(body), u = s.offsetWidth / (+s.style.getPropertyValue("--w") || 280), n = pics.length;
     const hFree = (body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / u;
     const wFree = (body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / u;
     const hasText = !!($("text").value.trim() || detailText());

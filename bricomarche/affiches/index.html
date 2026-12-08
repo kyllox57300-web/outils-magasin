@@ -1056,6 +1056,8 @@ window.addEventListener("resize", fit);
 window.addEventListener("beforeprint", () => $("stage").querySelectorAll(".poster").forEach(p => p.style.transform = "none"));
 window.addEventListener("afterprint", fit);
 if(document.fonts) document.fonts.ready.then(() => { $("stage").querySelectorAll(".poster").forEach(shrink); fit(); });
+// Une police qui arrive après coup (Internet lent) change la taille du texte : on recalcule
+if(document.fonts) document.fonts.addEventListener("loadingdone", () => { $("stage").querySelectorAll(".poster").forEach(shrink); fit(); });
 
 function setMode(m){
   $("mode").value = m; $("mFile").setAttribute("aria-pressed", m === "file"); $("mHand").setAttribute("aria-pressed", m === "hand");

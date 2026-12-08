@@ -513,6 +513,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .p-name{font-family:var(--display);overflow-wrap:anywhere;color:var(--bleu-f);font-size:calc(var(--namefs,100)*var(--k,1)*var(--u));line-height:1.02;text-transform:uppercase;text-wrap:balance;margin:0}
 /* La photo garde une vraie hauteur : c'est le texte et la photo ensemble qui rétrécissent si besoin */
 .p-photo{flex:none;height:calc(320*var(--k,1)*var(--kph,1)*var(--u));width:auto;max-width:100%;object-fit:contain}
+/* Pendant la mesure, les mots ne se coupent pas : un mot trop long fait réduire le texte au lieu d'être cassé en deux */
+.poster.measuring .p-name,.poster.measuring .c-name,.poster.measuring .p-details,.poster.measuring .c-det{overflow-wrap:normal}
 /* Lignes vides : pas d'espace perdu (la place va à la photo et au nom) */
 .p-main>.p-details:empty,.p-main>.p-ref:empty{display:none}
 .p-details{font-weight:700;overflow-wrap:anywhere;font-size:calc(var(--detfs,44)*var(--k,1)*var(--u));line-height:1.25;color:var(--txt);margin:0;white-space:pre-line}
@@ -591,6 +593,26 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .p-cell .p-price{padding:0;gap:calc(6*var(--u))}
 .p-cell .p-big{padding:calc(14*var(--u)) calc(26*var(--u)) calc(12*var(--u));border-radius:calc(18*var(--u))}
 
+/* ===== Bandeau tout en largeur (rack 280 × 100 cm, ou longueur d'une A4) : 1 u = 1/600 de la hauteur ===== */
+.poster.wide{width:calc(var(--ww,1680)*var(--u));height:calc(600*var(--u));display:grid;grid-template-columns:calc(400*var(--u)) minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto}
+.poster.wide .p-logo{grid-column:1;grid-row:1/-1;align-items:center;padding:0 calc(34*var(--u));border-right:calc(12*var(--u)) solid var(--jaune)}
+.poster.wide .p-logo img{height:auto;width:100%}
+.poster.wide .p-band{grid-column:2/4;grid-row:1;margin:calc(28*var(--u)) calc(-12*var(--u)) 0 calc(-16*var(--u));transform:rotate(-1.2deg);padding:calc(12*var(--u)) calc(40*var(--u))}
+.poster.wide .p-main{grid-column:2;grid-row:2;padding:calc(18*var(--u)) calc(24*var(--u)) calc(12*var(--u)) calc(44*var(--u));gap:calc(12*var(--u))}
+.poster.wide>.p-price{grid-column:3;grid-row:2;justify-content:safe center;overflow:hidden;min-height:0;padding:calc(12*var(--u)) calc(44*var(--u)) calc(12*var(--u)) calc(8*var(--u));gap:calc(8*var(--u))}
+.poster.wide .p-photo{height:calc(190*var(--k,1)*var(--kph,1)*var(--u))}
+.poster.wide .p-ref{font-size:calc(20*var(--u))}
+.poster.wide .p-unit{font-size:calc(34*var(--u))}
+.poster.wide .p-eco{font-size:calc(22*var(--u))}
+.poster.wide .p-foot{grid-column:2/4;grid-row:3;padding:calc(12*var(--u)) calc(40*var(--u));font-size:calc(24*var(--u));min-height:0}
+.poster.wide .p-foot:empty{padding:calc(9*var(--u))}
+.poster.wide.stripe .p-band{margin:calc(40*var(--u)) calc(44*var(--u)) 0;height:calc(20*var(--u));transform:none}
+.poster.wide.stripe .p-main{padding-top:calc(16*var(--u))}
+.poster.wide.noband .p-main{padding-top:calc(34*var(--u))}
+.poster.wide.arr .p-logo{border-right-color:var(--orange)}
+.poster.wide.bf .p-logo{border-right-color:#111}
+.poster.wide .p-grid{grid-column:2/4;grid-row:2;padding:calc(18*var(--u)) calc(30*var(--u)) calc(14*var(--u));gap:calc(18*var(--u))}
+.poster.wide .p-cell{border-width:calc(4*var(--u))}
 @media (max-width:820px){
   .app{grid-template-columns:minmax(0,1fr)}
   .ui{border-right:0;border-bottom:1px solid var(--line);padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -604,6 +626,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   .frame{box-shadow:none;outline:0;width:auto!important;height:auto!important;break-after:page;page-break-after:always}
   .frame:last-child{break-after:auto;page-break-after:auto}
   .poster{transform:none!important}
+  .stage.strip .frame{break-after:auto;page-break-after:auto;margin:3.5mm 0 0 10mm}
+  .stage.strip .frame:nth-child(2n){break-after:page;page-break-after:always;margin-top:7mm}
+  .stage.strip .frame:last-child{break-after:auto;page-break-after:auto}
+  .stage.strip .poster{zoom:.9327}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -722,7 +748,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
           <option value="420x594">A2 · 420 × 594 mm</option>
           <option value="297x420">A3 · 297 × 420 mm</option>
           <option value="210x297">A4 · 210 × 297 mm</option>
+          <option value="2800x1000">Bandeau de rack · 280 × 100 cm (T7200)</option>
+          <option value="297x105">Bandeau longueur A4 · 297 × 105 mm (2 par feuille A4)</option>
         </select>
+        <small id="fmtHint" hidden></small>
       </label>
       <button type="button" class="btn" id="pdf">📄 Enregistrer en PDF</button>
       <button type="button" class="btn ghost" id="print">Imprimer directement</button>
@@ -897,10 +926,13 @@ function footText(G){
   return parts.join(" · ");
 }
 function frameOf(poster, G){
-  const [w] = G.format.split("x").map(Number);
-  poster.style.setProperty("--u", (w / 841) + "mm");
+  const [w, h] = G.format.split("x").map(Number), wide = w / h > 2;
+  // Bandeau tout en largeur : l'unité suit la hauteur (600 u), la largeur suit le format
+  poster.classList.toggle("wide", wide);
+  poster.style.setProperty("--u", (wide ? h / 600 : w / 841) + "mm");
+  if(wide) poster.style.setProperty("--ww", Math.round(w / h * 600));
   const span = poster.querySelector(".p-band span"); span.textContent = G.band;
-  poster.style.setProperty("--bandfs", Math.min(150, Math.round(700 / (Math.max(G.band.length, 3) * 0.8))));
+  poster.style.setProperty("--bandfs", wide ? Math.min(120, Math.round(1050 / (Math.max(G.band.length, 3) * 0.8))) : Math.min(150, Math.round(700 / (Math.max(G.band.length, 3) * 0.8))));
   // Couleurs fixées par l'opération : noir pour le Black Friday, orange pour la Promo, bleu et jaune sinon
   poster.classList.toggle("arr", G.theme === "arr");
   poster.classList.toggle("bf", G.theme === "noir");
@@ -925,10 +957,11 @@ function posterOne(it, G){
 }
 function posterTg(list, G){
   const p = $("tplTg").content.firstElementChild.cloneNode(true);
-  const n = list.length, cols = n <= 2 ? 1 : 2, rows = Math.ceil(n / cols);
+  const wide = G.format.split("x").map(Number).reduce((a, b) => a / b) > 2;
+  const n = list.length, cols = wide ? n : n <= 2 ? 1 : 2, rows = Math.ceil(n / cols);
   const grid = p.querySelector(".p-grid");
   grid.style.setProperty("--cols", cols); grid.style.setProperty("--rows", rows);
-  const sc = Math.min(1 / rows * 1.15, cols === 1 ? 1 : 0.55);
+  const sc = wide ? Math.min(0.75, 1.5 / n) : Math.min(1 / rows * 1.15, cols === 1 ? 1 : 0.55);
   list.forEach(it => {
     const c = document.createElement("div"); c.className = "p-cell";
     c.style.setProperty("--cs", sc.toFixed(3));
@@ -950,17 +983,27 @@ function shrink(p){
   let k = 1, kp = 1, kph = 1;
   const set = () => { p.style.setProperty("--k", k.toFixed(2)); p.style.setProperty("--kp", kp.toFixed(2)); p.style.setProperty("--kph", kph.toFixed(2)); };
   set();
-  for(let i = 0; i < 80 && box.scrollHeight > box.clientHeight + 1; i++){
+  const pr = p.classList.contains("wide") ? p.querySelector(":scope>.p-price") : null, nm = p.querySelector(".p-name"), dt = p.querySelector(".p-details");
+  const over = () => box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1 || nm.scrollWidth > nm.clientWidth + 1 || dt.scrollWidth > dt.clientWidth + 1 || (pr && pr.scrollHeight > pr.clientHeight + 1);
+  p.classList.add("measuring");
+  for(let i = 0; i < 80 && over(); i++){
+    if(pr){ // bandeau : le nom et le prix se partagent la largeur, on réduit les deux tour à tour
+      if(pr.scrollHeight > pr.clientHeight + 1 && kp > 0.45) kp -= 0.04;
+      else if(i % 2 && kp > 0.6) kp -= 0.03; else if(k > 0.45) k -= 0.04; else if(kp > 0.5) kp -= 0.03; else if(kph > 0.3) kph -= 0.05; else if(k > 0.3) k -= 0.03; else break;
+      set(); continue; }
     if(k > 0.55) k -= 0.04; else if(kp > 0.6 || kph > 0.55){ kp = Math.max(0.6, kp - 0.04); kph = Math.max(0.55, kph - 0.05); } else if(kph > 0.3) kph -= 0.05; else if(k > 0.35){ k -= 0.03; kp = Math.max(0.4, kp - 0.03); } else break; set();
   }
+  p.classList.remove("measuring");
 }
 function shrinkTg(p){
+  p.classList.add("measuring");
   p.querySelectorAll(".p-cell").forEach(c => {
     // Pendant la mesure, le contenu part du haut : un débordement au-dessus serait sinon invisible
     let k = 1; c.style.setProperty("--ck", 1); c.style.justifyContent = "flex-start";
     for(let i = 0; i < 40 && (c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1) && k > 0.3; i++){ k -= 0.03; c.style.setProperty("--ck", k.toFixed(2)); }
     c.style.justifyContent = "";
   });
+  p.classList.remove("measuring");
 }
 function update(){
   const G = g(), free = $("type").value === "";
@@ -969,9 +1012,12 @@ function update(){
   $("typeHint").textContent = G.rayon ? "Prix rayon : le prix normal, sans remise ni bandeau, juste un trait jaune sous le logo." : free ? "Modèle libre : tu choisis le texte du bandeau et les couleurs." : "Les couleurs vont avec l'opération : elles ne se changent pas.";
   $("remWrap").hidden = G.op !== "pct"; $("roundWrap").hidden = G.op !== "pct";
   $("perWrap").hidden = G.layout !== "tg";
-  const [w, h] = G.format.split("x").map(Number);
-  $("pagesize").textContent = `@page{size:${w}mm ${h}mm;margin:0}`;
-  const stage = $("stage"); stage.innerHTML = "";
+  const [w, h] = G.format.split("x").map(Number), strip = w === 297 && h === 105;
+  $("pagesize").textContent = strip ? "@page{size:297mm 210mm;margin:0}" : `@page{size:${w}mm ${h}mm;margin:0}`;
+  $("fmtHint").hidden = !(w / h > 2);
+  $("fmtHint").innerHTML = strip ? "Sur l'imprimante normale : <b>2 bandeaux par feuille A4</b> (à l'italienne), à découper sur les pointillés du PDF."
+    : "Sur la T7200 : <b>bâche 1000 mm</b>, taille définie par l'utilisateur <b>1000 × 2800 mm</b>, PDF imprimé en <b>« Taille réelle »</b> depuis Acrobat.";
+  const stage = $("stage"); stage.innerHTML = ""; stage.classList.toggle("strip", strip);
   if(!items.length){
     stage.innerHTML = '<div class="empty"><b>Aucune affiche pour l\'instant</b><span>Glisse l\'export Excel à gauche et clique sur les produits pour les ajouter, ou passe en mode « À la main » pour taper le nom et le prix toi-même.</span></div>';
   } else if(G.layout === "tg"){
@@ -1108,20 +1154,30 @@ async function makePdf(){
     catch(e){ if(e.name === "AbortError"){ st.textContent = "Enregistrement annulé."; return; } handle = null; }
   }
   btn.disabled = true; st.className = "status";
-  const dpi = w >= 594 ? 150 : w >= 420 ? 200 : 300;
+  // Très grand format (bandeau de rack) : résolution limitée pour que le navigateur arrive à dessiner l'image
+  const dpi = Math.min(w >= 594 ? 150 : w >= 420 ? 200 : 300, Math.floor(Math.sqrt(36e6 / (w * h / 645.16))));
+  // Bandeau longueur A4 : 2 par feuille A4 à l'italienne, un peu réduits pour rester dans la zone imprimable
+  const strip = w === 297 && h === 105, PW = strip ? 297 : w, PH = strip ? 210 : h, orient = PW > PH ? "landscape" : "portrait";
   const holder = document.createElement("div");
   holder.style.cssText = "position:fixed;left:-30000px;top:0;";
   document.body.appendChild(holder);
   try{
-    const pdf = new jspdf.jsPDF({unit: "mm", format: [w, h], orientation: "portrait", compress: true});
+    const pdf = new jspdf.jsPDF({unit: "mm", format: [PW, PH], orientation: orient, compress: true});
     for(let i = 0; i < posters.length; i++){
       st.textContent = `Création du PDF… affiche ${i + 1} sur ${posters.length}`;
       const c = posters[i].cloneNode(true); c.style.transform = "none";
       holder.replaceChildren(c);
       await new Promise(r => setTimeout(r, 30));
       const canvas = await html2canvas(c, {scale: dpi / 96, backgroundColor: "#ffffff", logging: false, useCORS: true});
-      if(i > 0) pdf.addPage([w, h], "portrait");
-      pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", 0, 0, w, h, undefined, "FAST");
+      if(strip){
+        const slot = i % 2, sw = 277, sh = sw * h / w, x = (PW - sw) / 2, y = slot * 105 + (105 - sh) / 2;
+        if(i > 0 && slot === 0) pdf.addPage([PW, PH], orient);
+        if(slot === 0){ pdf.setLineDashPattern([2, 2], 0); pdf.setDrawColor(150); pdf.setLineWidth(0.2); pdf.line(4, 105, PW - 4, 105); }
+        pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", x, y, sw, sh, undefined, "FAST");
+      } else {
+        if(i > 0) pdf.addPage([w, h], orient);
+        pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", 0, 0, w, h, undefined, "FAST");
+      }
       canvas.width = canvas.height = 0;
     }
     const blob = pdf.output("blob");
@@ -1151,6 +1207,8 @@ window.addEventListener("resize", fit);
 window.addEventListener("beforeprint", () => $("stage").querySelectorAll(".poster").forEach(p => p.style.transform = "none"));
 window.addEventListener("afterprint", fit);
 if(document.fonts) document.fonts.ready.then(() => { $("stage").querySelectorAll(".poster").forEach(shrink); fit(); });
+// Une police qui arrive après coup (Internet lent) change la taille du texte : on recalcule
+if(document.fonts) document.fonts.addEventListener("loadingdone", () => { $("stage").querySelectorAll(".poster").forEach(shrink); fit(); });
 
 /* Deux façons de travailler : avec le fichier, ou à la main */
 function setMode(m){

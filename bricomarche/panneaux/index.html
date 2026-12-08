@@ -944,6 +944,8 @@ window.addEventListener("resize", fit);
 window.addEventListener("beforeprint", () => { $("sign").style.transform = "none"; });
 window.addEventListener("afterprint", fit);
 if(document.fonts) document.fonts.ready.then(() => { shrink(); fit(); });
+// Une police qui arrive après coup (Internet lent) change la taille du texte : on recalcule
+if(document.fonts) document.fonts.addEventListener("loadingdone", () => { shrink(); fit(); });
 drawTpls(); fillTpl(); render();
 </script>
 </body>

@@ -461,6 +461,8 @@ window.addEventListener("resize", fit);
 window.addEventListener("beforeprint", () => $("stage").querySelectorAll(".page").forEach(p => p.style.transform = "none"));
 window.addEventListener("afterprint", fit);
 if(document.fonts) document.fonts.ready.then(() => { $("stage").querySelectorAll(".lab").forEach(shrink); fit(); });
+// Une police qui arrive après coup (Internet lent) change la taille du texte : on recalcule
+if(document.fonts) document.fonts.addEventListener("loadingdone", () => { $("stage").querySelectorAll(".lab").forEach(shrink); fit(); });
 drawRows(); paint();
 </script>
 </body>

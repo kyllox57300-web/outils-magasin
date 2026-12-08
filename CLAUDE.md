@@ -7,7 +7,7 @@ pour pouvoir aussi être copié sur le serveur du magasin et marcher sans Intern
 | Dossier | Outil |
 |---|---|
 | `/` | Page d'accueil, outils rangés par usage |
-| `affiches/` | Affiches grand format (export Excel ou à la main, remise %, tête de gondole, PDF A4 → A0) |
+| `affiches/` | Affiches grand format (export Excel ou à la main, remise %, tête de gondole, PDF A4 → A0 ; **bandeaux** tout en largeur : rack 280 × 100 cm pour la T7200, et 297 × 105 mm imprimés 2 par feuille A4 paysage avec pointillés de découpe) |
 | `panneaux/` | Panneaux magasin (modèles + « Mes modèles » mémorisés sur le PC ; A4, A3, A0, bandeau de rack 280 × 100 ; jusqu'à 3 photos produit en cartes blanches avec légende jaune, marges vides coupées ; modèle « Bandeau produit ») |
 | `etiquettes/` | Étiquettes de bacs au bleu de la charte #0078bf (pictogramme Lucide ou photo, logo en haut à droite ou au milieu, taille d'écriture au choix, bouton Dupliquer, flèche ⬆ ⬇ facultative par étiquette (bande jaune à gauche, flèche bleue), planches A4 ; bandeau 287 × 60 mm en A4 paysage) |
 | `photos/` | Photos Facebook (habillage d'une photo de rayon, partage téléphone / enregistrement PC) |

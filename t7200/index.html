@@ -80,6 +80,7 @@ footer{color:var(--muted);font-size:.82rem}
 .howto h2{margin:0;font-size:1.1rem;padding:14px 18px;background:var(--accent-soft)}
 .howto h3{margin:0;padding:14px 18px 0;font-size:.95rem}
 .dl{display:inline-block;margin-top:6px;background:var(--accent);color:var(--surface);text-decoration:none;font-weight:600;padding:8px 14px;border-radius:6px}
+.howto ol.todo a{color:var(--accent);font-weight:600}
 .dl:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 </style>
 </head>
@@ -111,6 +112,47 @@ footer{color:var(--muted);font-size:.82rem}
     </ol>
   </section>
 
+  <section class="howto" id="bandeau">
+    <h2>Imprimer un bandeau de rack (280 × 100 ou 220 × 100 cm)</h2>
+    <h3>Faire le PDF</h3>
+    <ol class="todo">
+      <li>Dans <a href="../affiches/">Affiches</a> (prix) ou <a href="../panneaux/">Panneaux</a> (messages), choisis le format <b>Bandeau de rack 280 × 100</b> ou <b>220 × 100</b>, selon la longueur du rack.<span>« Économie d'encre » se coche tout seul sur le bandeau (fond blanc) : tu peux le décocher.</span></li>
+      <li>Clique sur le bouton PDF.<span>Le PDF fait la vraie taille du bandeau : 2800 × 1000 mm ou 2200 × 1000 mm.</span></li>
+    </ol>
+    <h3>Sur la T7200</h3>
+    <ol class="todo">
+      <li>Charge la <b>bâche 1000 mm</b>.<span>Le bandeau fait 1 m de haut : il sort dans la longueur du rouleau.</span></li>
+      <li>Ouvre le PDF dans Acrobat : Fichier → Imprimer → Propriétés.</li>
+      <li>Paramètre de sélection : <b>bache</b>.</li>
+      <li>Taille : <b>Définie par l'utilisateur</b>. Largeur <b>1000 mm</b>, hauteur <b>2800 mm</b> (rack de 280) ou <b>2200 mm</b> (rack de 220).<span>Garde « Ajuster à la largeur du papier rouleau » décoché. Astuce : enregistre-le avec Enregistrer/supprimer… sous « bandeau 280 » et « bandeau 220 », la prochaine fois tu n'as qu'à le choisir.</span></li>
+      <li>OK, puis dans la fenêtre d'Acrobat choisis <b>Taille réelle</b> (pas « Ajuster »).<span>Laisse « Orientation automatique portrait/paysage » cochée : Acrobat tourne le bandeau dans le sens du rouleau.</span></li>
+      <li>Clique sur Imprimer.<span>Vérifie l'aperçu d'Acrobat avant : le bandeau doit remplir la page, sans marge blanche énorme ni morceau coupé.</span></li>
+    </ol>
+  </section>
+  <section class="howto" id="sas">
+    <h2>Imprimer l'affiche SAS « Prix baissés » 80 × 120 cm</h2>
+    <ol class="todo">
+      <li>Dans <a href="../prix/">1er prix et Prix baissé</a>, choisis <b>Prix baissé</b> puis <b>Affiche SAS 80 × 120</b>. Tape le nombre de produits.</li>
+      <li>Clique sur Imprimer, puis dans la fenêtre d'impression choisis <b>Enregistrer au format PDF</b> comme destination.<span>Marges : aucune. Le PDF fait 800 × 1200 mm.</span></li>
+      <li>Ouvre ce PDF dans Acrobat, charge la <b>bâche 1000 mm</b> : Propriétés → Paramètre de sélection <b>bache</b>, Taille <b>Définie par l'utilisateur 800 × 1200 mm</b>, « Ajuster à la largeur » décoché.</li>
+      <li>Dans Acrobat, <b>Taille réelle</b>, puis Imprimer.<span>Coupe la bande blanche qui reste sur le côté (le rouleau fait 1 m, l'affiche 80 cm).</span></li>
+    </ol>
+  </section>
+  <section class="step">
+    <h2><span class="n">≡</span> Quel format, sur quelle imprimante ?</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Ce que tu imprimes</th><th>Outil</th><th>Imprimante · taille dans le pilote</th><th>Dans Acrobat</th></tr></thead>
+        <tbody>
+          <tr><td>Affiche A0</td><td>Affiches, Panneaux</td><td>T7200, bâche ou adhésif · A0</td><td>Ajuster</td></tr>
+          <tr><td>Bandeau de rack 280 × 100</td><td>Affiches, Panneaux</td><td>T7200, bâche 1000 mm · défini par l'utilisateur 1000 × 2800 mm</td><td>Taille réelle</td></tr>
+          <tr><td>Bandeau de rack 220 × 100</td><td>Affiches, Panneaux</td><td>T7200, bâche 1000 mm · défini par l'utilisateur 1000 × 2200 mm</td><td>Taille réelle</td></tr>
+          <tr><td>Affiche SAS 80 × 120</td><td>1er prix et Prix baissé</td><td>T7200, bâche 1000 mm · défini par l'utilisateur 800 × 1200 mm</td><td>Taille réelle</td></tr>
+          <tr><td>A4, A3, A5, A6, bandeau longueur A4, étiquettes, bandes sous l'affiche, feuilles QR</td><td>Tous</td><td>Imprimante du bureau, pas la T7200</td><td>Taille réelle (échelle 100 %)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
   <section aria-labelledby="pick">
     <div class="label" id="pick" style="margin-bottom:10px">Quel support est chargé ?</div>
     <div class="picker" id="picker"></div>

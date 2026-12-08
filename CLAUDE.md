@@ -72,6 +72,8 @@ Les autres bandeaux (Arrivage, Prix choc…) et le modèle « Arrivages de la ch
 Réglages validés : bâche intissée 1000 mm = Enhanced Matte Paper ; adhésif Folex SIVC 914 mm = Premium Glossy Photo Paper ;
 taille A0, « Ajuster à la largeur » décoché, impression des PDF en « Taille réelle » depuis Acrobat.
 Bandeau de rack 280 × 100 ou 220 × 100 (économie d'encre cochée d'office : fond blanc) : bâche 1000 mm, taille définie par l'utilisateur 1000 × 2800 mm (ou 1000 × 2200), « Taille réelle ».
+Affiche SAS 80 × 120 (outil `prix/`) : PDF enregistré depuis le navigateur, bâche, taille définie par l'utilisateur 800 × 1200 mm, « Taille réelle ».
+Tout cela est expliqué à l'équipe sur la page `t7200/` (sections bandeau de rack, affiche SAS, tableau « Quel format, sur quelle imprimante »).
 
 ## Bricomarché (`bricomarche/`)
 - Couleurs : rouge `#e30613`, brun foncé `#231a1b`, kraft `#c9a47a` / `#e8d6bf`, jaune `#f4e21b`. Typo : Oswald (libellés), Archivo Black (prix, accroches).

@@ -35,7 +35,8 @@ Interface, textes et explications **en français**, ton simple. Sur TikTok on tu
 - Les rushs reçus par la page restent privés : **ne pas les pousser dans le dépôt public** (seulement les vidéos finies, qui partent de toute façon sur TikTok).
 
 ## Montage automatique
-- Une tâche programmée « Montage auto des pubs TikTok » réveille la session Claude « Montages TikTok automatiques » toutes les heures (8 h – 19 h, du lundi au samedi, heure de Paris).
+- Une tâche programmée « Montage auto des pubs TikTok » peut réveiller la session Claude « Montages TikTok automatiques » toutes les heures (8 h – 19 h, du lundi au samedi, heure de Paris).
+  **En pause depuis le 9/12/2026** (demande de l'utilisateur, pour économiser l'abonnement) : ne pas la réactiver sans qu'il le demande. En attendant, on monte quand il le dit.
   Elle monte le plus ancien envoi `a_monter`, un seul à la fois, puis le passe en `pret` (champs `legendes` et `note`) ou en `bloque` (champ `note`).
 - Le propriétaire de la page peut aussi appuyer sur « Lancer le montage maintenant » (rubrique « Envois »).
 - **Dépôt par GitHub** : mettre les vidéos dans `_montages/rushs/AAAA-MM-sujet/` sur `main`, avec un fichier `consignes.txt` qui dit ce que la pub doit dire (offre, prix exacts, dates). La vérification suivante crée l'envoi sur la page (`source` = `github`, `dossier` = le chemin) et le monte.

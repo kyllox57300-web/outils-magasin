@@ -16,6 +16,7 @@ pour pouvoir aussi être copié sur le serveur du magasin et marcher sans Intern
 | `calcul/` | Calculateurs clients (calcul simple au m², lino — rouleaux de 1 à 4 m, choisis par le client ou conseillés, un seul QR —, peinture, BA13, béton…) |
 | `sav/` | Photos SAV : le téléphone envoie les photos d'un n° de dossier, le PC les reçoit, les enregistre puis les supprime (Firebase du propriétaire, projet `depenses-noel` partagé avec l'appli « dépenses de Noël » : Firestore + code secret du magasin) |
 | `t7200/` | Réglages Epson SureColor T7200 (`bache.ssf`, `adhesif.ssf`) |
+| `_montages/` | **Pas un outil du site** : montages vidéo TikTok (rushs, musiques, logo, exports). Hors du site publié grâce au « _ ». **Règles de montage : `_montages/CLAUDE.md`** (à lire avant tout montage). Skill de montage local : `.claude/skills/ffmpeg-skill/`. |
 
 | `bricomarche/` | **Version Bricomarché Hayange** (demande du patron) : page d'accueil, `affiches/` (affiches prix NOE), et `panneaux/`, `etiquettes/`, `qr/`, `calcul/`, `sav/` aux couleurs Bricomarché |
 

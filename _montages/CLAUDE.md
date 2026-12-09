@@ -122,5 +122,7 @@ Le dépôt est **public** (obligatoire pour le site gratuit) : tout le monde peu
 
 ## Livrer
 - Mettre les vidéos dans `exports/AAAA-MM-sujet/`, faire un commit et pousser la branche de travail (jamais directement sur `main` sans accord : `main` publie le site) ; envoyer aussi les fichiers dans la conversation.
+- **Facebook et Instagram** : les mêmes vidéos servent telles quelles en Reels (même format 9:16). Mention CC BY de la voix aussi dans le texte du post.
+  Si un Claude publie lui-même (connecteur Facebook), **toujours montrer d'abord la vidéo et le texte à la personne et attendre son accord** : Claude n'entend pas le son et ne doit pas publier seul.
 - Proposer 3 idées de légende avec hashtags locaux (#Fameck #Thionville #Moselle #Lorraine #ValDeFensch #Hayange #Florange #Uckange…).
 - GitHub refuse les fichiers de plus de 100 Mo (25 Mo par l'envoi du navigateur) : découper ou réduire les rushs trop lourds.

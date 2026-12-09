@@ -34,6 +34,12 @@ Interface, textes et explications **en français**, ton simple. Sur TikTok on tu
   4. Livrer sur la page : envoyer les vidéos finies (`Artifact` `publish` avec `asset: true` et `file_paths` ; au-dessus de 32 Mo, réencoder en `-crf 21 -maxrate 9M -bufsize 18M`), ajouter une fiche par vidéo dans `videos` (`titre`, `detail`, `asset`, `fichier`, `sujet`, `date`), passer l'envoi en `pret`. Livrer aussi dans `exports/` et dans la conversation, comme d'habitude.
 - Les rushs reçus par la page restent privés : **ne pas les pousser dans le dépôt public** (seulement les vidéos finies, qui partent de toute façon sur TikTok).
 
+## Montage automatique
+- Une tâche programmée « Montage auto des pubs TikTok » réveille la session Claude « Montages TikTok automatiques » toutes les heures (8 h – 19 h, du lundi au samedi, heure de Paris).
+  Elle monte le plus ancien envoi `a_monter`, un seul à la fois, puis le passe en `pret` (champs `legendes` et `note`) ou en `bloque` (champ `note`).
+- Le propriétaire de la page peut aussi appuyer sur « Lancer le montage maintenant » (rubrique « Envois »).
+- **Dépôt par GitHub** : mettre les vidéos dans `_montages/rushs/AAAA-MM-sujet/` sur `main`, avec un fichier `consignes.txt` qui dit ce que la pub doit dire (offre, prix exacts, dates). La vérification suivante crée l'envoi sur la page (`source` = `github`, `dossier` = le chemin) et le monte.
+
 ## Règles de montage (obligatoires)
 1. **Format TikTok** : vertical 9:16, **1080 × 1920**, **MP4 H.264** (High, yuv420p, 30 images/s), son AAC 48 kHz.
    Toujours une version de **20 à 30 s** et, si demandé, une courte de **10 à 15 s**.

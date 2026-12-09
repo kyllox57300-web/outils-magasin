@@ -6,3 +6,6 @@
 .work/
 __pycache__/
 tmp/
+
+# Rushs reçus par la page privée « Dépôt vidéos TikTok » : ne pas les publier dans le dépôt public
+_montages/rushs/2026-12-changement/

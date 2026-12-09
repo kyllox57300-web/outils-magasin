@@ -22,6 +22,18 @@ Interface, textes et explications **en français**, ton simple. Sur TikTok on tu
 | `outils/` | Moteur de montage « motion design » (textes animés, étiquettes prix, carton de fin) et générateur de musique maison. |
 | `../.claude/skills/ffmpeg-skill/` | Skill de montage local (kajisho5/ffmpeg-skill 4.7.1, MIT, relu : aucun envoi réseau). Voir `PROVENANCE.txt`. |
 
+## Dépôt par le téléphone : page « Dépôt vidéos TikTok »
+- Page privée (artifact claude.ai) : https://claude.ai/artifact/BgU9n7P8Mo8TvxZQc5VLrd
+  Ceux qui envoient des vidéos doivent y avoir l'accès « peut modifier » (menu Partager de la page).
+- Chaque envoi est une fiche de la collection `envois` de la page : `sujet`, `consignes`, `versions`, `fichiers` (`asset`, `nom`, `taille`, `type`), `date`, `statut` (`a_monter`, `en_cours`, `pret`).
+  Les vidéos sont des fichiers de la page (32 Mo maximum chacun) ; les `.mov` d'iPhone y sont rangés comme `video/mp4`, ffmpeg les lit normalement.
+- Quand on demande « monte l'envoi X de la page Dépôt vidéos » :
+  1. Lire la fiche (`ArtifactData` `query` sur `envois`), la passer en `en_cours`.
+  2. Télécharger chaque fichier : `Artifact` `read` avec `url` de la page et `path` = l'`asset`, `out_dir` = `rushs/AAAA-MM-sujet/` ; renommer avec le `nom` d'origine. Vérifier la définition (`ffprobe`) et signaler une vidéo trop petite.
+  3. Monter en suivant toutes les règles ci-dessous ; les `consignes` de la fiche donnent l'offre et les prix (ne rien inventer).
+  4. Livrer sur la page : envoyer les vidéos finies (`Artifact` `publish` avec `asset: true` et `file_paths` ; au-dessus de 32 Mo, réencoder en `-crf 21 -maxrate 9M -bufsize 18M`), ajouter une fiche par vidéo dans `videos` (`titre`, `detail`, `asset`, `fichier`, `sujet`, `date`), passer l'envoi en `pret`. Livrer aussi dans `exports/` et dans la conversation, comme d'habitude.
+- Les rushs reçus par la page restent privés : **ne pas les pousser dans le dépôt public** (seulement les vidéos finies, qui partent de toute façon sur TikTok).
+
 ## Règles de montage (obligatoires)
 1. **Format TikTok** : vertical 9:16, **1080 × 1920**, **MP4 H.264** (High, yuv420p, 30 images/s), son AAC 48 kHz.
    Toujours une version de **20 à 30 s** et, si demandé, une courte de **10 à 15 s**.

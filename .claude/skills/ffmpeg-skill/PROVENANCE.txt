@@ -1,0 +1,4 @@
+Source : https://github.com/kajisho5/ffmpeg-skill (version 4.7.1, licence MIT)
+Commit : c7dad34c846099e7cf606ef943abe5e12d1ab0f9
+Relu le 25/11/2026 : scripts Python sans dépendance externe, aucun envoi réseau,
+aucune commande dangereuse. Fichiers copiés tels quels (sans __pycache__).

@@ -23,7 +23,8 @@ Interface, textes et explications **en français**, ton simple. Sur TikTok on tu
 | `../.claude/skills/ffmpeg-skill/` | Skill de montage local (kajisho5/ffmpeg-skill 4.7.1, MIT, relu : aucun envoi réseau). Voir `PROVENANCE.txt`. |
 
 ## Dépôt par le téléphone : page « Dépôt vidéos TikTok »
-- Page privée (artifact claude.ai) : https://claude.ai/artifact/BgU9n7P8Mo8TvxZQc5VLrd
+- Page privée (artifact claude.ai) du dépôt d'origine : https://claude.ai/artifact/BgU9n7P8Mo8TvxZQc5VLrd
+  **Dans une copie (fork) du dépôt**, la page est celle de la personne, notée dans `page-depot/ma-page.txt` : utiliser celle-là partout ci-dessous.
   Ceux qui envoient des vidéos doivent y avoir l'accès « peut modifier » (menu Partager de la page).
 - Chaque envoi est une fiche de la collection `envois` de la page : `sujet`, `consignes`, `versions`, `fichiers` (`asset`, `nom`, `taille`, `type`), `date`, `statut` (`a_monter`, `en_cours`, `pret`).
   Les vidéos sont des fichiers de la page (32 Mo maximum chacun) ; les `.mov` d'iPhone y sont rangés comme `video/mp4`, ffmpeg les lit normalement.
@@ -40,6 +41,34 @@ Interface, textes et explications **en français**, ton simple. Sur TikTok on tu
   Elle monte le plus ancien envoi `a_monter`, un seul à la fois, puis le passe en `pret` (champs `legendes` et `note`) ou en `bloque` (champ `note`).
 - Le propriétaire de la page peut aussi appuyer sur « Lancer le montage maintenant » (rubrique « Envois »).
 - **Dépôt par GitHub** : mettre les vidéos dans `_montages/rushs/AAAA-MM-sujet/` sur `main`, avec un fichier `consignes.txt` qui dit ce que la pub doit dire (offre, prix exacts, dates). La vérification suivante crée l'envoi sur la page (`source` = `github`, `dossier` = le chemin) et le monte.
+
+## Créer sa propre page de dépôt (autre personne, dans sa copie du dépôt)
+Quand quelqu'un dit « Crée ma page Dépôt vidéos TikTok et mon montage automatique » (Claude Code ouvert sur sa copie du dépôt) :
+1. **Publier la page** : `Artifact` publish de `page-depot/depot.html` (icône `video`, nouveau fichier de travail, pas d'`url`) avec
+   `capabilities` = `{"db":{},"assets":{},"user":{"scopes":["profile"]},"downloads":true,"mcp":{"servers":[{"server":"Claude Code Remote","tools":["fire_trigger"]}]}}`.
+   Écrire l'URL obtenue dans `page-depot/ma-page.txt`, commit et push sur sa copie.
+2. **Créer la session de montage** : `create_session` avec `source_url` = l'adresse GitHub de sa copie, titre « Montages TikTok automatiques »,
+   prompt « Tu es la session de montage des pubs TikTok du magasin. Lis _montages/CLAUDE.md, puis réponds seulement « Prête ». » Attendre « Prête ».
+   (Une tâche qui crée une session neuve à chaque fois n'a pas accès au dépôt : il faut cette session fixe.)
+3. **Créer la tâche** : `create_trigger` avec `persistent_session_id` = cette session, nom « Montage auto des pubs TikTok »,
+   `cron_expression` `CRON_TZ=Europe/Paris 7 8-19 * * 1-6`, et le prompt modèle ci-dessous (avec l'URL de sa page).
+   Puis la mettre en pause (`update_trigger` `enabled: false`), sauf si la personne veut une vérification toutes les heures
+   (ça consomme son abonnement même quand personne n'envoie rien). Le bouton de la page marche même tâche en pause.
+4. **Relier le bouton** : `ArtifactData` `set` sur la page, collection `reglages`, document `montage`, `{"tache": "trig_…"}`.
+   Le bouton « Lancer le montage maintenant » n'apparaît qu'au propriétaire de la page ; au premier appui, la page demande d'autoriser le connecteur Claude Code Remote.
+5. **Donner la page** à la personne : l'ajouter à l'écran d'accueil du téléphone, la partager (« peut modifier », menu Partager) avec ceux qui filment.
+
+Prompt modèle de la tâche (remplacer `URL_DE_LA_PAGE`) :
+```
+Vérification des envois (personne ne surveille : ne pose aucune question).
+1. D'abord, et rien d'autre : avec ArtifactData, liste la collection `envois` de la page URL_DE_LA_PAGE. S'il n'y a aucun envoi au statut `a_monter`, réponds seulement « Rien à monter » et arrête-toi.
+2. Sinon : `git pull` (règles à jour), relis `_montages/CLAUDE.md`, prends l'envoi `a_monter` le plus ancien (un seul à la fois), passe-le en `en_cours` et suis toute la marche de `_montages/CLAUDE.md` : récupérer les fichiers, choisir les plans, monter en prenant `_montages/outils/etiquettes_2026.py` comme modèle, musique maison, voix off si demandée, toutes les versions demandées, toutes les vérifications. N'invente aucun prix ni aucune offre : seulement ce qui est dans les consignes ou lisible sur les affiches filmées.
+3. Livre sur la page : vidéos finies en fichiers de la page, une fiche par vidéo dans `videos`, et l'envoi passe en `pret` avec un champ `legendes` (liste de 3 légendes avec hashtags locaux, plus la mention CC BY de la voix si voix off) et un champ `note` (phrases écrites par toi, points à écouter ou vérifier, qualité des rushs).
+4. Si quelque chose t'empêche de finir : passe l'envoi en `bloque` avec un champ `note` qui explique simplement le problème et ce qu'il faut faire.
+5. Ne mets jamais dans le dépôt les rushs venus de la page (ils sont privés). Supprime les fichiers de travail du montage une fois livré. Termine par 3 lignes : sujet, vidéos livrées, points à vérifier.
+```
+- La page modèle `page-depot/depot.html` ne contient aucun identifiant : chaque page lit sa tâche dans `reglages/montage`.
+  Après un changement de la page, recopier ici la nouvelle version (sans identifiant ni URL personnelle).
 
 ## Règles de montage (obligatoires)
 1. **Format TikTok** : vertical 9:16, **1080 × 1920**, **MP4 H.264** (High, yuv420p, 30 images/s), son AAC 48 kHz.

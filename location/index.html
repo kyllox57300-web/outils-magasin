@@ -3863,10 +3863,23 @@ function doPost(e) {
     const pj = [fiche];
     if (d.papiers) pj.push(Utilities.newBlob(Utilities.base64Decode(d.papiers), "application/pdf", d.nomPapiers));
     MailApp.sendEmail({to: MAGASIN, subject: d.sujet, body: (d.client ? "Copie envoyée au client : " + d.client : "Pas d'e-mail client.") + "\\n\\n" + d.texte, attachments: pj, name: "Location camions (tablette)"});
+    nettoyer();
     return reponse({ok: true});
   } catch (err) {
     return reponse({ok: false, err: String(err)});
   }
+}
+// Les copies gardées dans « Envoyés » partent à la corbeille (vidée par Gmail au bout de 30 jours) :
+// l'archive, c'est la boîte du magasin. Rattrape aussi les copies d'avant.
+function nettoyer() {
+  try {
+    Utilities.sleep(3000);
+    GmailApp.search("in:sent has:attachment (filename:location OR filename:papiers)", 0, 50).forEach(function (t) {
+      t.getMessages().forEach(function (m) {
+        if (!m.isInTrash() && m.getAttachments().some(function (a) { return /^(location|papiers)-.*\\.pdf$/.test(a.getName()); })) m.moveToTrash();
+      });
+    });
+  } catch (err) {}
 }
 function reponse(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);

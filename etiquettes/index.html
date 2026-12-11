@@ -95,6 +95,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .side button:hover{color:var(--rouge)}
 .side input{width:44px;text-align:center;padding:4px;font-size:.8rem}
 .side small{font-size:.66rem;color:var(--muted)}
+.side .ean{all:unset;cursor:pointer;font-size:.62rem;color:var(--bleu-f);font-variant-numeric:tabular-nums;max-width:60px;overflow-wrap:anywhere;text-align:center;line-height:1.15}
+.results .code{color:var(--muted);font-size:.75rem;font-variant-numeric:tabular-nums;margin-left:6px}
 .info{border:1px solid #f0d08a;background:#fff8e8;border-radius:8px;padding:0;font-size:.84rem}
 .info summary{cursor:pointer;padding:9px 12px;font-weight:700;color:#7a4e00;list-style:none}
 .info summary::-webkit-details-marker{display:none}
@@ -173,18 +175,19 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 
     <fieldset>
       <legend>1 · Étiquettes</legend>
-      <label class="drop" id="drop"><b>📂 Ajouter depuis l'export Excel</b><small>clique ou glisse le fichier ici · facultatif · on ne lit que le libellé et les codes</small><small>tu peux glisser en même temps <b>un fichier Excel avec une liste de codes</b> : toutes les étiquettes se créent d'un coup</small><input type="file" id="xls" accept=".xlsx,.xls,.xlsm,.csv" multiple hidden></label>
+      <label class="drop" id="drop"><b>🗂️ Base du magasin (édition 13)</b><small>clique ou glisse ici l'export Excel des articles · gardée sur ce PC · on ne lit que le libellé et les codes</small><input type="file" id="xls" accept=".xlsx,.xls,.xlsm,.csv" hidden></label>
+      <div class="status" id="bstatus"></div>
+      <label class="drop" id="drop2"><b>📋 Liste des produits à mettre en étiquettes</b><small>clique ou glisse ici ton fichier Excel : codes ITM 8 ou EAN (les noms sont pris dans la base), ou une liste avec la colonne LIBELLE</small><input type="file" id="xls2" accept=".xlsx,.xls,.xlsm,.csv" multiple hidden></label>
       <div class="status" id="xstatus"></div>
-      <button type="button" class="btn ghost" id="addAll" hidden></button>
       <details class="info codes" id="codesBox">
-        <summary>📋 Créer les étiquettes d'une liste de codes</summary>
+        <summary>✍️ Ou colle les codes ici</summary>
         <div class="in">
-          <p>Colle les codes <b>ITM 8</b> ou <b>EAN</b> (un par ligne, ou copiés depuis une colonne Excel), ou glisse un fichier Excel de codes dans le cadre bleu ci-dessus. Il faut aussi l'<b>export Excel des prix</b> pour retrouver les noms. Il ne restera qu'à mettre les photos.</p>
+          <p>Codes <b>ITM 8</b> ou <b>EAN</b>, un par ligne (ou copiés depuis une colonne Excel). Les noms sont pris dans la base du magasin. Il ne restera qu'à mettre les photos.</p>
           <textarea id="codes" rows="4" placeholder="ex.&#10;12345678&#10;3270190012345"></textarea>
           <button type="button" class="btn" id="codesGo">Créer les étiquettes</button>
         </div>
       </details>
-      <label id="searchWrap" hidden>Chercher un produit<input type="text" id="search" placeholder="ex. aérateur"></label>
+      <label id="searchWrap" hidden>Chercher un produit<input type="text" id="search" placeholder="ex. aérateur, ou un code EAN"></label>
       <ul class="results" id="results" hidden></ul>
       <button type="button" class="btn ghost" id="add">+ Ajouter une étiquette</button>
       <ul class="rows" id="rows"></ul>
@@ -263,7 +266,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     </div>
     <div class="side">
       <input type="text" class="qty" inputmode="numeric" value="1" aria-label="Nombre d'exemplaires"><small>exempl.</small>
-      <button type="button" class="find" title="Chercher une image sur Internet" aria-label="Chercher une image">🔍</button>
+      <button type="button" class="find" title="Chercher une image sur Internet (par le code EAN quand il est connu)" aria-label="Chercher une image">🔍</button>
+      <button type="button" class="ean" title="Copier le code EAN" hidden></button>
       <button type="button" class="del" aria-label="Retirer">✕</button>
     </div>
   </li>
@@ -333,10 +337,18 @@ function drawRows(){
     li.addEventListener("focusin", () => { if(cur !== i){ cur = i; ul.querySelectorAll("li").forEach((x, j) => x.classList.toggle("on", j === i)); } });
     li.addEventListener("click", () => { cur = i; ul.querySelectorAll("li").forEach((x, j) => x.classList.toggle("on", j === i)); });
     li.querySelector(".find").addEventListener("click", () => {
-      const q = (it.name || "").trim(); if(!q){ li.querySelector(".nm").focus(); return; }
+      /* Avec le code EAN (produit venu de l'export), on cherche le code : c'est le bon produit à coup sûr */
+      const ean = (it.ean || "").trim(), q = ean || (it.name || "").trim(); if(!q){ li.querySelector(".nm").focus(); return; }
+      if(ean) navigator.clipboard?.writeText(ean).catch(() => {});
       const site = $("siteFirst").checked ? "site:bricocash.fr " : "";
       cur = i; window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(site + q), "_blank", "noopener");
-      $("pasteHint").textContent = `Copie une image, puis reviens ici et fais Ctrl+V : elle ira sur « ${q} ».`;
+      $("pasteHint").textContent = (ean ? `Code EAN ${ean} copié (Ctrl+V dans la recherche du site). ` : "") + `Copie une image, puis reviens ici et fais Ctrl+V : elle ira sur « ${it.name || q} ».`;
+    });
+    const eb = li.querySelector(".ean");
+    if(it.ean){ eb.hidden = false; eb.textContent = it.ean; }
+    eb.addEventListener("click", e => {
+      e.stopPropagation(); navigator.clipboard?.writeText(it.ean).catch(() => {});
+      $("pasteHint").textContent = `Code EAN ${it.ean} copié : colle-le (Ctrl+V) dans la recherche du site.`;
     });
     const pick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.onchange = () => f.files[0] && setImg(it, f.files[0]); f.click(); };
     ph.addEventListener("click", pick); ph.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); pick(); } });
@@ -356,7 +368,7 @@ async function setImg(it, file){
   it.img = c.toDataURL("image/jpeg", 0.85); URL.revokeObjectURL(url);
   drawRows(); paint();
 }
-function addItem(name = "", big = ""){ items.push({name, big, qty: 1, img: "", icon: guessIcon(name), iconAuto: true}); cur = items.length - 1; drawRows(); paint(); const last = $("rows").lastElementChild; if(last && !name) last.querySelector(".nm").focus(); }
+function addItem(name = "", big = "", ean = ""){ items.push({name, big, ean, qty: 1, img: "", icon: guessIcon(name), iconAuto: true}); cur = items.length - 1; drawRows(); paint(); const last = $("rows").lastElementChild; if(last && !name) last.querySelector(".nm").focus(); }
 $("add").addEventListener("click", () => addItem());
 $("clear").addEventListener("click", () => {
   const b = $("clear"); if(b.dataset.c !== "1"){ b.dataset.c = "1"; b.textContent = "Confirmer : vider toute la liste"; return; }
@@ -436,58 +448,79 @@ function readWorkbook(buf){
       const l = norm(r[lib]); if(!l) continue;
       const code = itm >= 0 ? String(r[itm] ?? "").trim() : "", e = ean >= 0 ? String(r[ean] ?? "").trim() : "";
       if(seen.has(code + l)) continue; seen.add(code + l);
-      out.push({lib: l, code, ean: e, on: actif < 0 || norm(r[actif]) === "OUI", key: fold(l) + " " + code});
+      out.push({lib: l, code, ean: e, on: actif < 0 || norm(r[actif]) === "OUI", key: fold(l) + " " + code + " " + e});
     }
     return {products: out};
   }
   if(codes.length) return {codes};
   throw new Error("Colonne « LIBELLE » introuvable, et aucun code trouvé. Vérifie que c'est bien l'export des prix ou une liste de codes.");
 }
-/* Crée d'un coup les étiquettes d'une liste de codes (dans l'ordre de la liste) */
+/* Crée d'un coup les étiquettes d'une liste de produits */
+function addProducts(list){
+  for(const p of list) items.push({name: p.lib, big: guessBig(p.lib), ean: p.ean, qty: 1, img: "", icon: guessIcon(p.lib), iconAuto: true});
+  if(list.length){ cur = items.length - 1; drawRows(); paint(); }
+}
+const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
+/* … ou d'une liste de codes, retrouvés dans la base (dans l'ordre de la liste) */
 function addCodes(list){
   const idx = new Map();
   for(const p of products){ for(const c of [p.code, p.ean]){ const k = ckey(c); if(k && !idx.has(k)) idx.set(k, p); } }
-  const done = new Set(), missing = []; let n = 0;
+  const done = new Set(), missing = [], found = [];
   for(const c of list){
     const k = ckey(c); if(!k || done.has(k)) continue; done.add(k);
-    const p = idx.get(k); if(!p){ missing.push(String(c).trim()); continue; }
-    items.push({name: p.lib, big: guessBig(p.lib), qty: 1, img: "", icon: guessIcon(p.lib), iconAuto: true}); n++;
+    const p = idx.get(k); if(p) found.push(p); else missing.push(String(c).trim());
   }
-  if(n){ cur = items.length - 1; drawRows(); paint(); }
-  const st = $("xstatus"); st.className = missing.length && !n ? "status err" : "status";
-  st.textContent = `${n} étiquette${n > 1 ? "s" : ""} créée${n > 1 ? "s" : ""}${n ? " : il ne reste qu'à mettre les photos" : ""}.` +
-    (missing.length ? ` ${missing.length} code${missing.length > 1 ? "s" : ""} introuvable${missing.length > 1 ? "s" : ""} dans l'export : ${missing.slice(0, 15).join(", ")}${missing.length > 15 ? "…" : ""}` : "");
+  addProducts(found); doneMsg(found.length, missing);
 }
-async function readFiles(files){
-  const st = $("xstatus"), lists = []; let err = ""; st.textContent = "";
-  /* L'export d'abord, les listes de codes ensuite, quel que soit l'ordre des fichiers */
+function doneMsg(n, missing = []){
+  const st = $("xstatus"); st.className = missing.length && !n ? "status err" : "status";
+  st.textContent = `${plural(n, "étiquette")} créée${n > 1 ? "s" : ""}${n ? " : il ne reste qu'à mettre les photos" : ""}.` +
+    (missing.length ? ` ${plural(missing.length, "code")} introuvable${missing.length > 1 ? "s" : ""} dans la base : ${missing.slice(0, 15).join(", ")}${missing.length > 15 ? "…" : ""}` : "");
+}
+const waitMsg = n => { const st = $("xstatus"); st.className = "status"; st.textContent = `${plural(n, "code")} lu${n > 1 ? "s" : ""}. Ajoute maintenant la base du magasin (cadre du haut) pour retrouver les noms.`; };
+/* La base est gardée sur ce PC (IndexedDB : trop gros pour la mémoire habituelle) */
+const DB = KEY + "-base";
+function idb(mode, fn){ return new Promise((ok, ko) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("b"); r.onerror = () => ko(r.error);
+  r.onsuccess = () => { const t = r.result.transaction("b", mode), q = fn(t.objectStore("b")); t.oncomplete = () => ok(q && q.result); t.onerror = () => ko(t.error); }; }); }
+function baseMsg(date){ const st = $("bstatus"); st.className = "status"; st.textContent = `✅ ${products.length} produits dans la base` + (date ? ` (chargée le ${new Date(date).toLocaleDateString("fr-FR")})` : "") + "."; $("searchWrap").hidden = false; }
+idb("readonly", o => o.get("base")).then(d => { if(d && d.products && !products.length){ products = d.products; baseMsg(d.date); if(pending.length){ const l = pending; pending = []; addCodes(l); } } }).catch(() => {});
+async function readBase(f){
+  const st = $("bstatus");
+  try{
+    const r = readWorkbook(await f.arrayBuffer());
+    if(!r.products) throw new Error("pas de colonne « LIBELLE » : ce n'est pas la base du magasin. Une liste de codes va dans le cadre du dessous.");
+    products = r.products; const date = Date.now(); baseMsg(date);
+    idb("readwrite", o => o.put({products, date}, "base")).catch(() => {});
+    if(pending.length){ const l = pending; pending = []; addCodes(l); }
+  }catch(e){ st.className = "status err"; st.textContent = `${f.name} : ${e.message}`; }
+}
+async function readLists(files){
+  const st = $("xstatus"); st.textContent = ""; let n = 0;
   for(const f of files){
     try{
       const r = readWorkbook(await f.arrayBuffer());
-      if(r.products){ products = r.products; $("searchWrap").hidden = false; }
-      else lists.push(...r.codes);
-    }catch(e){ err = `${f.name} : ${e.message}`; }
+      /* Liste avec libellés : on prend ses lignes telles quelles ; liste de codes : noms pris dans la base */
+      if(r.products){ addProducts(r.products); n += r.products.length; doneMsg(n); }
+      else if(products.length) addCodes(r.codes);
+      else { pending.push(...r.codes); waitMsg(pending.length); }
+    }catch(e){ st.className = "status err"; st.textContent = `${f.name} : ${e.message}`; }
   }
-  const all = [...pending, ...lists];
-  const ab = $("addAll"), mine = products.filter(p => p.on);
-  if(products.length && !all.length && mine.length && mine.length <= 300){ ab.hidden = false; ab.textContent = `➕ Créer les ${mine.length} étiquettes de ce fichier`; }
-  else ab.hidden = true;
-  if(all.length && products.length){ pending = []; addCodes(all); }
-  else if(all.length){ pending = all; st.className = "status"; st.textContent = `${all.length} code${all.length > 1 ? "s" : ""} lu${all.length > 1 ? "s" : ""}. Ajoute maintenant l'export Excel des prix pour retrouver les noms.`; }
-  else if(products.length && !err){ st.className = "status"; st.textContent = `${products.length} produits chargés.`; }
-  if(err){ st.className = "status err"; st.textContent = err + (st.textContent ? " · " + st.textContent : ""); }
 }
-$("xls").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if(f.length) readFiles(f); });
-["dragenter","dragover"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.add("over"); }));
-["dragleave","drop"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
-$("drop").addEventListener("drop", e => { const f = [...e.dataTransfer.files].filter(x => /\.(xlsx|xls|xlsm|csv)$/i.test(x.name)); if(f.length) readFiles(f); });
-$("addAll").addEventListener("click", () => { $("addAll").hidden = true; addCodes(products.filter(p => p.on).map(p => p.code || p.ean)); });
+function dropZone(id, input, fn){
+  $(input).addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if(f.length) fn(f); });
+  ["dragenter","dragover"].forEach(t => $(id).addEventListener(t, e => { e.preventDefault(); $(id).classList.add("over"); }));
+  ["dragleave","drop"].forEach(t => $(id).addEventListener(t, e => { e.preventDefault(); $(id).classList.remove("over"); }));
+  $(id).addEventListener("drop", e => { const f = [...e.dataTransfer.files].filter(x => /\.(xlsx|xls|xlsm|csv)$/i.test(x.name)); if(f.length) fn(f); });
+}
+dropZone("drop", "xls", f => readBase(f[0]));
+dropZone("drop2", "xls2", readLists);
 $("codesGo").addEventListener("click", () => {
   const list = $("codes").value.split(/[\s,;]+/).filter(t => ckey(t).length >= 5);
   const st = $("xstatus");
   if(!list.length){ st.className = "status err"; st.textContent = "Aucun code dans la case : colle les codes ITM 8 ou EAN."; return; }
-  if(!products.length){ pending = list; st.className = "status"; st.textContent = `${list.length} code${list.length > 1 ? "s" : ""} lu${list.length > 1 ? "s" : ""}. Ajoute maintenant l'export Excel des prix pour retrouver les noms.`; return; }
-  addCodes(list); $("codes").value = "";
+  $("codes").value = "";
+  if(!products.length){ pending.push(...list); waitMsg(pending.length); return; }
+  addCodes(list);
 });
 $("search").addEventListener("input", () => {
   const q = fold($("search").value).split(" ").filter(Boolean), ul = $("results"); ul.innerHTML = "";
@@ -496,8 +529,8 @@ $("search").addEventListener("input", () => {
   if(!hits.length){ ul.innerHTML = '<li class="status" style="padding:7px 10px">Aucun produit trouvé.</li>'; return; }
   hits.forEach(p => {
     const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
-    b.innerHTML = `<span></span><span class="plus">+</span>`; b.firstChild.textContent = p.lib;
-    b.addEventListener("click", () => { addItem(p.lib, guessBig(p.lib)); b.classList.add("added"); });
+    b.innerHTML = `<span><span></span><span class="code"></span></span><span class="plus">+</span>`; b.firstChild.firstChild.textContent = p.lib; b.firstChild.lastChild.textContent = p.ean;
+    b.addEventListener("click", () => { addItem(p.lib, guessBig(p.lib), p.ean); b.classList.add("added"); });
     li.appendChild(b); ul.appendChild(li);
   });
 });

@@ -544,10 +544,14 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
   <!-- ===== Accueil ===== -->
   <section id="home">
     <div class="card">
-      <button type="button" class="btn big" id="newBtn">🚚 Nouvelle location (départ)</button>
+      <button type="button" class="btn big" id="newBtn">🚚 Nouvelle location (caisse)</button>
       <p class="warn red" id="noMail" hidden>L'envoi des e-mails n'est pas encore réglé sur cette tablette : touche ⚙️ en haut à droite.</p>
       <div class="warn blue out-q" id="outbox" hidden><span id="outboxTxt"></span><button type="button" class="btn small" id="outboxBtn">Envoyer maintenant</button></div>
       <p class="warn" id="draftWarn" hidden><span id="draftTxt"></span> <button type="button" class="btn small" id="draftOpen">Reprendre</button></p>
+    </div>
+    <div class="card" id="waitCard" hidden>
+      <h2>📣 En attente du vendeur</h2>
+      <div class="list" id="waitList"></div>
     </div>
     <div class="card">
       <h2>Camions sortis</h2>
@@ -561,8 +565,7 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
     <div class="steps" id="depSteps"></div>
     <div class="stepT"><b id="depStepT"></b><span id="depStepN"></span></div>
 
-    <section class="card" data-step="Le client remplit ses informations">
-      <p class="warn blue">Madame, Monsieur : merci de remplir vos informations, puis de rendre la tablette au vendeur.</p>
+    <section class="card" data-step="Caisse : le client">
       <div class="choice" data-f="civ">
         <label><input type="radio" name="civ" value="M."><span>Monsieur</span></label>
         <label><input type="radio" name="civ" value="Mme"><span>Madame</span></label>
@@ -571,17 +574,16 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
         <label>Nom<input type="text" name="nom" autocapitalize="characters" maxlength="60"></label>
         <label>Prénom<input type="text" name="prenom" autocapitalize="words" maxlength="60"></label>
         <label>Téléphone<input type="tel" name="tel" inputmode="tel" maxlength="20"></label>
-        <label>E-mail du client <small>(vous recevrez votre contrat)</small><input type="email" name="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="100"></label>
+        <label>E-mail du client <small>(il reçoit son contrat)</small><input type="email" name="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="100"></label>
         <label>N° de permis<input type="text" name="permis" autocapitalize="characters" maxlength="30"></label>
         <label>Permis obtenu le<input type="date" name="permisDate"></label>
       </div>
       <p class="warn red" id="wPermis" hidden>Permis de moins d'un an : la location n'est pas possible (il faut au moins 12 mois de permis).</p>
       <div id="drivers" class="list"></div>
-      <button type="button" class="btn ghost small" id="addDrv" style="align-self:flex-start">+ Un autre chauffeur conduira aussi</button>
+      <button type="button" class="btn ghost small" id="addDrv" style="align-self:flex-start">+ Ajouter un autre chauffeur</button>
     </section>
 
-    <section class="card" data-step="Vendeur : véhicule et horaires">
-      <p class="warn blue">Vendeur : reprends la tablette.</p>
+    <section class="card" data-step="Caisse : véhicule et formule">
       <h3>Quel véhicule ?</h3>
       <div class="choice veh" id="vehChoice" data-f="veh"></div>
       <h3>Quelle formule ?</h3>
@@ -597,7 +599,7 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
       <p class="warn" id="wFourgon" hidden>Vérifie que le fourgon est vide avant de le donner.</p>
     </section>
 
-    <section class="card" data-step="Vendeur : papiers et caution">
+    <section class="card" data-step="Caisse : papiers, caution et forfait">
       <h3>À vérifier</h3>
       <div class="chks">
         <label class="chk must"><input type="checkbox" name="age21">Le conducteur a plus de 21 ans</label>
@@ -640,7 +642,7 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
     </section>
 
     <section class="card" data-step="Le client lit et signe le contrat">
-      <p class="warn blue">Madame, Monsieur : merci de vérifier, de lire la décharge et les conditions, puis de signer.</p>
+      <p class="warn blue">Vendeur : donne la tablette au client. Madame, Monsieur : merci de vérifier, de lire la décharge et les conditions, puis de signer.</p>
       <dl class="recap" id="depRecap"></dl>
       <div class="legal" id="decharge"></div>
       <details><summary style="cursor:pointer;font-weight:700;color:var(--bleu);padding:6px 0">Lire les conditions générales de location</summary><div class="legal" id="cgvBox" style="max-height:440px;margin-top:8px"></div></details>
@@ -3215,7 +3217,7 @@ function sigPad(cv){
       const m = 16; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w, x1 + m); y1 = Math.min(h, y1 + m);
       const c = document.createElement("canvas"); c.width = x1 - x0; c.height = y1 - y0; const k = c.getContext("2d");
       k.fillStyle = "#fff"; k.fillRect(0, 0, c.width, c.height); k.drawImage(cv, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
-      return {d: c.toDataURL("image/jpeg", .85), w: c.width, h: c.height, full: cv.toDataURL()};
+      return {d: c.toDataURL("image/jpeg", .85), w: c.width, h: c.height, full: cv.toDataURL(), at: Date.now()};
     },
     set(p){ this.clear(); if(!p) return; if(cv.width && cv.getBoundingClientRect().width) put({d: p.full || p.d}); else pending = {d: p.full || p.d}; }
   };
@@ -3246,26 +3248,27 @@ Une caution de 40 € est demandée pour la sangle si le client a besoin d'arrim
 $("cgvBox").innerHTML = CGV.map(([t, x]) => (t ? `<h3>${esc(t)}</h3>` : "") + esc(x)).join("\n");
 
 /* ===== Étapes (départ et retour) ===== */
-function Wizard(form, stepsBox, titleEl, numEl, checks, onEnter, onFinish){
+function Wizard(form, stepsBox, titleEl, numEl, checks, onEnter, onFinish, opt){
   const steps = [...form.querySelectorAll("section[data-step]")];
-  let i = 0;
-  stepsBox.innerHTML = steps.map(() => "<i></i>").join("");
-  function go(n){
-    i = Math.max(0, Math.min(steps.length - 1, n));
-    steps.forEach((s, k) => s.hidden = k !== i);
-    [...stepsBox.children].forEach((b, k) => b.className = k < i ? "done" : k === i ? "on" : "");
-    titleEl.textContent = steps[i].dataset.step; numEl.textContent = `Étape ${i + 1} sur ${steps.length}`;
-    $("prevBtn").textContent = i === 0 ? "✕ Annuler" : "← Retour";
-    $("nextBtn").textContent = i === steps.length - 1 ? "✔ Valider et envoyer" : "Suivant →";
-    $("nextBtn").className = "btn" + (i === steps.length - 1 ? " ok" : "");
+  opt = opt || {}; const lo = opt.lo || 0, hi = opt.hi == null ? steps.length - 1 : opt.hi, n = hi - lo + 1;
+  let i = lo;
+  stepsBox.innerHTML = Array(n).fill("<i></i>").join("");
+  function go(k){
+    i = Math.max(lo, Math.min(hi, k));
+    steps.forEach((s, j) => s.hidden = j !== i);
+    [...stepsBox.children].forEach((b, j) => b.className = j + lo < i ? "done" : j + lo === i ? "on" : "");
+    titleEl.textContent = steps[i].dataset.step; numEl.textContent = `Étape ${i - lo + 1} sur ${n}`;
+    $("prevBtn").textContent = i === lo ? (opt.firstPrev || "✕ Annuler") : "← Retour";
+    $("nextBtn").textContent = i === hi ? (opt.finish || "✔ Valider et envoyer") : "Suivant →";
+    $("nextBtn").className = "btn" + (i === hi ? " ok" : "");
     navErr(""); clearBad(form); onEnter(i); scrollTo(0, 0);
   }
   return {
-    go, get i(){ return i; }, get n(){ return steps.length; },
+    go, get i(){ return i; }, get first(){ return i === lo; }, opt,
     next(){
       const errs = checks[i]();
       if(errs.length){ navErr("Il manque : " + errs.map(e => e[0]).join(" · ")); markBad(form, errs); return; }
-      if(i < steps.length - 1) go(i + 1); else onFinish();
+      if(i < hi) go(i + 1); else onFinish();
     }
   };
 }
@@ -3287,7 +3290,8 @@ function markBad(form, errs){
 }
 let W = null; // l'assistant affiché
 $("prevBtn").onclick = () => {
-  if(W.i > 0) return W.go(W.i - 1);
+  if(!W.first) return W.go(W.i - 1);
+  if(W.opt.leave){ saveDraftNow(); return drawHome(); }
   if(!confirmTwice($("prevBtn"), "Sûr ? Touche encore")) return;
   cancelCurrent();
 };
@@ -3325,13 +3329,13 @@ function saveDraft(){
   clearTimeout(draftT);
   draftT = setTimeout(() => {
     readCurrent();
-    if(!F.hidden && cur){ cur.sig = SIG.sigDep.isEmpty() ? null : SIG.sigDep.get(); DB.kput("draft", cur).catch(() => {}); }
+    if(!F.hidden && cur){ cur.sig = SIG.sigDep.isEmpty() ? null : SIG.sigDep.get(); (cur.status === "attente" ? DB.put("loc", cur) : DB.kput("draft", cur)).catch(() => {}); }
     if(!R.hidden && curRet){ curRet.sigR = SIG.sigRet.isEmpty() ? null : SIG.sigRet.get(); const c = Object.assign({}, curRet); delete c.dep; DB.kput("draftRet", c).catch(() => {}); }
   }, 300);
 }
 // sauvegarde aussi quand la tablette se met en veille ou change d'appli
 document.addEventListener("visibilitychange", () => { if(document.hidden){ clearTimeout(draftT); draftT = null; saveDraftNow(); } });
-function saveDraftNow(){ readCurrent(); if(!F.hidden && cur){ cur.sig = SIG.sigDep.isEmpty() ? null : SIG.sigDep.get(); DB.kput("draft", cur).catch(() => {}); } if(!R.hidden && curRet){ curRet.sigR = SIG.sigRet.isEmpty() ? null : SIG.sigRet.get(); const c = Object.assign({}, curRet); delete c.dep; DB.kput("draftRet", c).catch(() => {}); } }
+function saveDraftNow(){ readCurrent(); if(!F.hidden && cur){ cur.sig = SIG.sigDep.isEmpty() ? null : SIG.sigDep.get(); (cur.status === "attente" ? DB.put("loc", cur) : DB.kput("draft", cur)).catch(() => {}); } if(!R.hidden && curRet){ curRet.sigR = SIG.sigRet.isEmpty() ? null : SIG.sigRet.get(); const c = Object.assign({}, curRet); delete c.dep; DB.kput("draftRet", c).catch(() => {}); } }
 
 /* ===== Accueil ===== */
 async function drawHome(){
@@ -3339,9 +3343,20 @@ async function drawHome(){
   $("noMail").hidden = !!pref.url;
   const d = await DB.kget("draft"), dr = await DB.kget("draftRet");
   $("draftWarn").hidden = !d && !dr;
-  $("draftTxt").textContent = d ? `Une location n'a pas été finie${d.nom ? " (" + nomClient(d) + ")" : ""}.` : dr ? "Un retour n'a pas été fini." : "";
+  $("draftTxt").textContent = d ? `Une location n'a pas été finie en caisse${d.nom ? " (" + nomClient(d) + ")" : ""}.` : dr ? "Un retour n'a pas été fini." : "";
   $("draftOpen").onclick = () => d ? openDep(d) : openRet(dr.id);
-  const list = (await DB.all("loc")).sort((a, b) => a.depart.localeCompare(b.depart));
+  const all = (await DB.all("loc")).sort((a, b) => a.depart.localeCompare(b.depart));
+  const wait = all.filter(o => o.status === "attente"), list = all.filter(o => o.status !== "attente");
+  $("waitCard").hidden = !wait.length; $("waitList").innerHTML = "";
+  for(const o of wait){
+    const el = document.createElement("div"), v = veh(o.veh); el.className = "loc";
+    el.innerHTML = `<div><b>${esc(v.nom)} ${esc(v.plaque)} · ${esc(nomClient(o))}</b><span>Fait en caisse à ${fDT(new Date(o.caisse || Date.now())).split(" à ")[1] || ""} · ${esc(o.tel)}</span></div>
+      <div class="acts"><button type="button" class="btn danger small" data-a="del">Supprimer</button><button type="button" class="btn" data-a="go">Faire l'état et les photos →</button></div>`;
+    el.querySelector("[data-a=go]").onclick = () => openDep(o);
+    const del = el.querySelector("[data-a=del]");
+    del.onclick = async () => { if(!confirmTwice(del, "Sûr ? Touche encore")) return; await DB.del("loc", o.id); drawHome(); };
+    $("waitList").appendChild(el);
+  }
   const box = $("outList"); box.innerHTML = list.length ? "" : `<p class="empty">Aucun camion sorti.</p>`;
   const now = new Date();
   for(const o of list){
@@ -3407,13 +3422,16 @@ function depLive(){
 }
 async function openDep(o){
   cur = o; curRet = null; F.reset(); fillForm(F, cur); drawDrivers();
-  const out = new Set((await DB.all("loc")).map(x => x.veh));
+  const out = new Set((await DB.all("loc")).filter(x => x.id !== o.id).map(x => x.veh));
   $("vehChoice").querySelectorAll("input").forEach(i => { i.disabled = out.has(i.value); i.nextElementSibling.querySelector("small").textContent = veh(i.value).plaque + (out.has(i.value) ? " · déjà sorti" : ""); });
   show("dep"); drawChips();
-  W = Wizard(F, $("depSteps"), $("depStepT"), $("depStepN"), DEP_CHECKS, depEnter, depFinish);
+  const vend = cur.status === "attente";
+  W = Wizard(F, $("depSteps"), $("depStepT"), $("depStepN"), DEP_CHECKS, depEnter, vend ? depFinish : caisseFinish,
+    vend ? {lo: 3, hi: 5, firstPrev: "← Accueil", leave: true} : {lo: 0, hi: 2, finish: "✔ Fini : appeler le vendeur"});
+  $("topTitle").textContent = vend ? "Départ : état et signature" : "Nouvelle location : caisse";
   SIG.sigDep.set(cur.sig || null);
   if(!cur.retourPrevu) planRetour();
-  W.go(cur.step || 0); depLive();
+  W.go(cur.step || (vend ? 3 : 0)); depLive();
 }
 function depEnter(i){
   if(!cur) return; cur.step = i; saveDraft();
@@ -3428,7 +3446,7 @@ function depEnter(i){
     const v = veh(cur.veh), f = FORMULES[cur.formule];
     $("depRecap").innerHTML = [["Véhicule", `${v.nom} ${v.plaque}`, 1], ["Formule", `${f.nom} (${f.prix} € + 0,40 €/km)`, 1], ["Départ", fDT(fromLocal(cur.depart)), 1], ["Retour prévu", fDT(fromLocal(cur.retourPrevu)), 1],
       ["Conducteur", nomClient(cur) + " · " + cur.tel, 0], ["E-mail", cur.email || "aucun (seul le magasin reçoit le contrat)", 0], ["Km / carburant", `${fKm(cur.km)} · ${CARBU[cur.carbu]}`, 3], ["Photos", `${cur.photos.length} du véhicule, ${cur.papiers.length} des papiers`, 4]]
-      .map(([a, b, s]) => `<dt>${a}</dt><dd>${esc(b)}<button type="button" class="edit" data-go="${s}">modifier</button></dd>`).join("");
+      .map(([a, b, s]) => `<dt>${a}</dt><dd>${esc(b)}${s >= 3 ? `<button type="button" class="edit" data-go="${s}">modifier</button>` : ""}</dd>`).join("");
     $("depRecap").querySelectorAll("[data-go]").forEach(b => b.onclick = () => W.go(+b.dataset.go));
   }
 }
@@ -3478,9 +3496,19 @@ F.addEventListener("change", e => {
   if(e.target.name === "formule" || e.target.name === "depart") planRetour();
   depLive(); saveDraft();
 });
+async function caisseFinish(){
+  const o = cur; o.status = "attente"; o.step = 3; o.caisse = new Date().toISOString();
+  await DB.put("loc", o); await DB.kdel("draft"); cur = null;
+  show("sendBox"); $("sendIco").textContent = "📣"; $("sendTitle").textContent = "C'est noté : appelle le vendeur";
+  $("sendStatus").className = "status"; $("sendStatus").textContent = `${nomClient(o)} · ${veh(o.veh).nom} ${veh(o.veh).plaque}. Le vendeur le trouve sur l'accueil, dans « En attente du vendeur », pour faire l'état, les photos et la signature.`;
+  $("sendBar").style.width = "100%"; $("pdfBtn").hidden = true;
+}
 async function depFinish(){
   const o = cur; o.sig = SIG.sigDep.get(); o.km = +o.km; o.carbu = +o.carbu; o.proprete = +o.proprete; rememberVendeur(o.vendeur);
-  const papiers = o.papiers; delete o.papiers; delete o.step; o.valide = new Date().toISOString();
+  const papiers = o.papiers; delete o.papiers; delete o.step; o.status = "sorti"; o.valide = new Date().toISOString();
+  // le camion part maintenant : on décale l'heure de départ et le retour prévu d'autant
+  const now = new Date(); now.setSeconds(0, 0); const d0 = fromLocal(o.depart);
+  if(d0 && now - d0 > 5 * 60000){ const r0 = fromLocal(o.retourPrevu), dt = now - d0; o.depart = toLocal(now); let r = new Date(r0.getTime() + dt); const ferme = new Date(now); ferme.setHours(FERMETURE, 0, 0, 0); if(o.formule === "demi" && r > ferme && now < ferme && r0 <= new Date(d0.getFullYear(), d0.getMonth(), d0.getDate(), FERMETURE)) r = ferme; o.retourPrevu = toLocal(r); }
   cur = null; show("sendBox"); sendScreen("Création du contrat PDF…", 15);
   try{
     const pdf = (await pdfDepart(o)).output("blob"), pap = (await pdfPapiers(o, papiers)).output("blob");
@@ -3490,7 +3518,7 @@ async function depFinish(){
     lastPdf = {blob: pdf, name: fileName("dep", o)};
     await afterQueue("dep", o);
   }catch(e){
-    cur = Object.assign(o, {papiers}); sendScreen("", 0); fail("Le contrat n'a pas pu être créé : " + (e.message || e) + ". Rien n'est perdu : touche Terminé puis « Reprendre ».");
+    o.status = "attente"; o.step = 5; o.papiers = papiers; await DB.put("loc", o).catch(() => {}); sendScreen("", 0); fail("Le contrat n'a pas pu être créé : " + (e.message || e) + ". Rien n'est perdu : touche Terminé, la location est dans « En attente du vendeur ».");
   }
 }
 
@@ -3629,6 +3657,7 @@ function signature(pdf, y, sig, label, date){
   pdf.setDrawColor(190, 200, 210); pdf.setLineWidth(.3); pdf.roundedRect(12, y + 2, 92, 38, 2, 2, "S");
   if(sig){ const s = Math.min(88 / sig.w, 34 / sig.h); pdf.addImage(sig.d, "JPEG", 12 + (92 - sig.w * s) / 2, y + 2 + (38 - sig.h * s) / 2, sig.w * s, sig.h * s); }
   pdf.setFontSize(9.5); pdf.text(T(`À Fameck, le ${date}`), 110, y + 8); pdf.text(T("« Lu et approuvé »"), 110, y + 14);
+  if(sig && sig.at){ pdf.setFontSize(8); pdf.setTextColor(...GRIS); pdf.text(T(`Signé au doigt sur la tablette du magasin le ${fDT(new Date(sig.at))}.`), 110, y + 22); pdf.setTextColor(27, 27, 27); }
   return y + 46;
 }
 function photos(pdf, y, arr, titre, cols){
@@ -3661,6 +3690,7 @@ function pdfDepart(o){
   y = kvFull(pdf, y, [["Dommages", o.dommages]]);
   y = section(pdf, y, "Décharge de responsabilité et dépôt de caution");
   y = para(pdf, y, dechargeTxt(o).replace(/^DÉCHARGE DE RESPONSABILITÉ\n/, "").replace("\n\nDÉPÔT DE CAUTION\n", "\n"), 8.6);
+  y = para(pdf, y + 1, "Données personnelles : votre identité, votre permis, la copie de vos papiers, les photos du véhicule et votre signature servent seulement à la gestion de cette location (contrat, caution, amendes, sinistres). Ce contrat est envoyé par e-mail au magasin et à vous ; les copies de vos papiers sont envoyées seulement au magasin. Elles ne sont communiquées qu'aux autorités qui les demandent. Vous pouvez y accéder ou les faire corriger auprès du magasin (" + LOUEUR.tel + ").", 7.8);
   y = para(pdf, y + 1, "Le locataire reconnaît avoir lu et accepté les conditions générales de location courte durée jointes à ce document, et avoir reçu le véhicule dans l'état décrit ci-dessus.", 8.6, true);
   y = signature(pdf, y + 3, o.sig, "Signature du locataire", fDate(fromLocal(o.depart)));
   pdf.addPage(); photos(pdf, 16, o.photos, "Photos du véhicule au départ");
@@ -3705,9 +3735,17 @@ function pdfPapiers(o, arr){
   const pdf = doc();
   arr.forEach((p, i) => {
     if(i) pdf.addPage();
-    const y = head(pdf, "PAPIERS DU CONDUCTEUR", `Location n° ${o.id} · ${nomClient(o)} · ${fDate(fromLocal(o.depart))}`);
-    pdf.setFontSize(11); pdf.setFont("helvetica", "bold"); pdf.text(T(p.label), 12, y); pdf.setFont("helvetica", "normal");
-    const s = Math.min(186 / p.w, 232 / p.h); pdf.addImage(p.d, "JPEG", 12 + (186 - p.w * s) / 2, y + 4, p.w * s, p.h * s);
+    const y = head(pdf, "PAPIERS DU CONDUCTEUR", `Location n° ${o.id} · ${fDate(fromLocal(o.depart))}`);
+    pdf.setFontSize(11); pdf.setFont("helvetica", "bold"); pdf.text(pdf.splitTextToSize(T(p.label + " · " + nomClient(o)), 186)[0], 12, y); pdf.setFont("helvetica", "normal");
+    const s = Math.min(186 / p.w, 232 / p.h), iw = p.w * s, ih = p.h * s, ix = 12 + (186 - iw) / 2, iy = y + 4;
+    pdf.addImage(p.d, "JPEG", ix, iy, iw, ih);
+    // filigrane : copie réservée à cette location (recommandation CNIL)
+    pdf.saveGraphicsState(); pdf.setGState(new pdf.GState({opacity: .45})); pdf.setTextColor(192, 57, 43); pdf.setFont("helvetica", "bold");
+    const wm = T(`COPIE - LOCATION ${o.id} - BRICO CASH FAMECK - ${fDate(fromLocal(o.depart))}`);
+    pdf.setFontSize(20); const fs = Math.max(6, Math.min(20, 20 * iw * .82 / pdf.getTextWidth(wm))); pdf.setFontSize(fs);
+    const tw = pdf.getTextWidth(wm), ca = Math.cos(18 * Math.PI / 180), sa = Math.sin(18 * Math.PI / 180);
+    for(let k = 0; k < 4; k++){ const cx = ix + iw / 2, cy = iy + ih * (k + .5) / 4; pdf.text(wm, cx - tw / 2 * ca, cy + tw / 2 * sa, {angle: 18}); }
+    pdf.restoreGraphicsState(); pdf.setFont("helvetica", "normal"); pdf.setTextColor(27, 27, 27);
   });
   foot(pdf, o); return pdf;
 }

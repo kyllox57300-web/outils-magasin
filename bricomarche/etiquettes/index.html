@@ -266,6 +266,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         </select>
       </label>
       <button type="button" class="btn" id="print" disabled>Imprimer</button>
+      <button type="button" class="btn ghost" id="savePdf" disabled>💾 Enregistrer en PDF (à garder dans un dossier)</button>
+      <div class="status" id="pdfHint" hidden>Dans la fenêtre qui s'ouvre : <b>Destination → Enregistrer au format PDF</b> (Chrome s'en souvient la fois d'après), puis <b>Enregistrer</b> et choisis ton dossier. Le nom du fichier est déjà rempli.</div>
       <div class="status" id="pstatus">Imprimante de bureau : Marges <b>Aucune</b>, <b>Graphiques d'arrière-plan</b> coché, Échelle 100 %.</div>
     </fieldset>
   </form>
@@ -404,7 +406,7 @@ function paint(){
   const sz = $("size").value, S = SIZES[sz], [lw, lh] = sz.split("x").map(Number);
   const perPage = S.cols * S.rows, all = items.flatMap(it => Array(it.qty || 1).fill(it));
   const stage = $("stage"); stage.innerHTML = "";
-  $("print").disabled = !all.length;
+  $("print").disabled = !all.length; $("savePdf").disabled = !all.length;
   $("print").textContent = all.length ? `Imprimer ${all.length} étiquette${all.length > 1 ? "s" : ""} (${Math.ceil(all.length / perPage)} feuille${Math.ceil(all.length / perPage) > 1 ? "s" : ""})` : "Imprimer";
   if(!all.length){ stage.innerHTML = '<div class="empty"><b>Aucune étiquette pour l\'instant</b><span>Clique sur « + Ajouter une étiquette », ou cherche les produits dans l\'export Excel.</span></div>'; save(); return; }
   // Bandeau : feuille A4 à l'italienne (paysage)
@@ -579,6 +581,16 @@ $("fn").addEventListener("change", paint);
 $("fb").addEventListener("change", paint);
 $("form").addEventListener("submit", e => e.preventDefault());
 $("print").addEventListener("click", () => window.print());
+/* PDF : même rendu que l'impression (vectoriel, net), le nom du fichier vient du titre de la page */
+$("savePdf").addEventListener("click", () => {
+  const n = items.reduce((t, it) => t + Math.max(1, parseInt(it.qty) || 1), 0), d = new Date();
+  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const first = (items.find(it => it.name)?.name || "").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 30);
+  const old = document.title; document.title = `Etiquettes bacs Bricomarche ${date} - ${n} etiquette${n > 1 ? "s" : ""}${first ? " - " + first : ""}`;
+  $("pdfHint").hidden = false;
+  const back = () => { document.title = old; window.removeEventListener("afterprint", back); };
+  window.addEventListener("afterprint", back); window.print(); setTimeout(back, 60000);
+});
 window.addEventListener("resize", fit);
 window.addEventListener("beforeprint", () => $("stage").querySelectorAll(".page").forEach(p => p.style.transform = "none"));
 window.addEventListener("afterprint", fit);

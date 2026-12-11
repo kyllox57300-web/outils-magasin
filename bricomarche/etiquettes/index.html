@@ -64,6 +64,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .drop{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;border:2px dashed var(--bleu);border-radius:8px;padding:10px;cursor:pointer;background:#fbf1ee;font-weight:500;font-size:.88rem}
 .drop b{color:var(--bleu-f)}
 .drop small{color:var(--muted);font-weight:400}
+.drop.over{background:#dcebf7;border-style:solid}
+.codes textarea{font:inherit;font-weight:400;font-size:.84rem;padding:7px 9px;border:1px solid var(--line);border-radius:6px;width:100%;resize:vertical;min-height:70px}
+.codes .in{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
 .results{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:6px}
 .results li{border-bottom:1px solid var(--line)}
 .results li:last-child{border-bottom:0}
@@ -189,8 +192,17 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 
     <fieldset>
       <legend>1 · Étiquettes</legend>
-      <label class="drop" id="drop"><b>📂 Ajouter depuis l'export Excel</b><small>facultatif · on ne lit que le libellé</small><input type="file" id="xls" accept=".xlsx,.xls,.xlsm" hidden></label>
+      <label class="drop" id="drop"><b>📂 Ajouter depuis l'export Excel</b><small>clique ou glisse le fichier ici · facultatif · on ne lit que le libellé et les codes</small><small>tu peux glisser en même temps <b>un fichier Excel avec une liste de codes</b> : toutes les étiquettes se créent d'un coup</small><input type="file" id="xls" accept=".xlsx,.xls,.xlsm,.csv" multiple hidden></label>
       <div class="status" id="xstatus"></div>
+      <button type="button" class="btn ghost" id="addAll" hidden></button>
+      <details class="info codes" id="codesBox">
+        <summary>📋 Créer les étiquettes d'une liste de codes</summary>
+        <div class="in">
+          <p>Colle les codes <b>ITM 8</b> ou <b>EAN</b> (un par ligne, ou copiés depuis une colonne Excel), ou glisse un fichier Excel de codes dans le cadre bleu ci-dessus. Il faut aussi l'<b>export Excel des prix</b> pour retrouver les noms. Il ne restera qu'à mettre les photos.</p>
+          <textarea id="codes" rows="4" placeholder="ex.&#10;12345678&#10;3270190012345"></textarea>
+          <button type="button" class="btn" id="codesGo">Créer les étiquettes</button>
+        </div>
+      </details>
       <label id="searchWrap" hidden>Chercher un produit<input type="text" id="search" placeholder="ex. aérateur"></label>
       <ul class="results" id="results" hidden></ul>
       <button type="button" class="btn ghost" id="add">+ Ajouter une étiquette</button>
@@ -424,34 +436,82 @@ function fit(){
 /* ===== Export Excel : on ne lit QUE le libellé (et le code pour chercher) ===== */
 const norm = v => String(v ?? "").replace(/\s+/g, " ").trim().toUpperCase();
 const fold = v => norm(v).normalize("NFD").replace(/[̀-ͯ]/g, "");
-let products = [];
+let products = [], pending = [];
+/* Code comparable : chiffres seulement, sans les zéros du début (Excel les enlève parfois) */
+const ckey = v => String(v ?? "").replace(/\D/g, "").replace(/^0+/, "");
 function readWorkbook(buf){
-  const wb = XLSX.read(buf, {type: "array"});
+  const wb = XLSX.read(buf, {type: "array"}), codes = [];
   for(const name of wb.SheetNames){
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], {header: 1, raw: true, defval: ""});
     const h = rows.findIndex(r => r.some(c => norm(c) === "LIBELLE"));
-    if(h < 0) continue;
-    const head = rows[h].map(norm), lib = head.indexOf("LIBELLE"), itm = head.indexOf("ITM 8"), actif = head.indexOf("ACTIF");
+    if(h < 0){
+      /* Pas de libellé : c'est une liste de codes (toutes les cases qui ressemblent à un code ITM 8 ou EAN) */
+      for(const r of rows) for(const c of r){ const t = String(c ?? "").trim(); if(/^[\d\s.]+$/.test(t)){ const k = ckey(t); if(k.length >= 5 && k.length <= 13) codes.push(t); } }
+      continue;
+    }
+    const head = rows[h].map(norm), lib = head.indexOf("LIBELLE"), itm = head.indexOf("ITM 8"), ean = head.indexOf("EAN"), actif = head.indexOf("ACTIF");
     const seen = new Set(), out = [];
     for(const r of rows.slice(h + 1)){
       const l = norm(r[lib]); if(!l) continue;
-      if(actif >= 0 && norm(r[actif]) !== "OUI") continue;
-      const code = itm >= 0 ? String(r[itm] ?? "").trim() : "";
-      if(seen.has(code + l)) continue; seen.add(code + l); out.push({lib: l, code, key: fold(l) + " " + code});
+      const code = itm >= 0 ? String(r[itm] ?? "").trim() : "", e = ean >= 0 ? String(r[ean] ?? "").trim() : "";
+      if(seen.has(code + l)) continue; seen.add(code + l);
+      out.push({lib: l, code, ean: e, on: actif < 0 || norm(r[actif]) === "OUI", key: fold(l) + " " + code});
     }
-    return out;
+    return {products: out};
   }
-  throw new Error("Colonne « LIBELLE » introuvable. Vérifie que c'est bien l'export des prix.");
+  if(codes.length) return {codes};
+  throw new Error("Colonne « LIBELLE » introuvable, et aucun code trouvé. Vérifie que c'est bien l'export des prix ou une liste de codes.");
 }
-$("xls").addEventListener("change", async e => {
-  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
-  try{ products = readWorkbook(await f.arrayBuffer()); $("xstatus").className = "status"; $("xstatus").textContent = `${products.length} produits chargés.`; $("searchWrap").hidden = false; }
-  catch(err){ $("xstatus").className = "status err"; $("xstatus").textContent = err.message; }
+/* Crée d'un coup les étiquettes d'une liste de codes (dans l'ordre de la liste) */
+function addCodes(list){
+  const idx = new Map();
+  for(const p of products){ for(const c of [p.code, p.ean]){ const k = ckey(c); if(k && !idx.has(k)) idx.set(k, p); } }
+  const done = new Set(), missing = []; let n = 0;
+  for(const c of list){
+    const k = ckey(c); if(!k || done.has(k)) continue; done.add(k);
+    const p = idx.get(k); if(!p){ missing.push(String(c).trim()); continue; }
+    items.push({name: p.lib, big: guessBig(p.lib), qty: 1, img: "", icon: guessIcon(p.lib), iconAuto: true}); n++;
+  }
+  if(n){ cur = items.length - 1; drawRows(); paint(); }
+  const st = $("xstatus"); st.className = missing.length && !n ? "status err" : "status";
+  st.textContent = `${n} étiquette${n > 1 ? "s" : ""} créée${n > 1 ? "s" : ""}${n ? " : il ne reste qu'à mettre les photos" : ""}.` +
+    (missing.length ? ` ${missing.length} code${missing.length > 1 ? "s" : ""} introuvable${missing.length > 1 ? "s" : ""} dans l'export : ${missing.slice(0, 15).join(", ")}${missing.length > 15 ? "…" : ""}` : "");
+}
+async function readFiles(files){
+  const st = $("xstatus"), lists = []; let err = ""; st.textContent = "";
+  /* L'export d'abord, les listes de codes ensuite, quel que soit l'ordre des fichiers */
+  for(const f of files){
+    try{
+      const r = readWorkbook(await f.arrayBuffer());
+      if(r.products){ products = r.products; $("searchWrap").hidden = false; }
+      else lists.push(...r.codes);
+    }catch(e){ err = `${f.name} : ${e.message}`; }
+  }
+  const all = [...pending, ...lists];
+  const ab = $("addAll"), mine = products.filter(p => p.on);
+  if(products.length && !all.length && mine.length && mine.length <= 300){ ab.hidden = false; ab.textContent = `➕ Créer les ${mine.length} étiquettes de ce fichier`; }
+  else ab.hidden = true;
+  if(all.length && products.length){ pending = []; addCodes(all); }
+  else if(all.length){ pending = all; st.className = "status"; st.textContent = `${all.length} code${all.length > 1 ? "s" : ""} lu${all.length > 1 ? "s" : ""}. Ajoute maintenant l'export Excel des prix pour retrouver les noms.`; }
+  else if(products.length && !err){ st.className = "status"; st.textContent = `${products.length} produits chargés.`; }
+  if(err){ st.className = "status err"; st.textContent = err + (st.textContent ? " · " + st.textContent : ""); }
+}
+$("xls").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if(f.length) readFiles(f); });
+["dragenter","dragover"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave","drop"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => { const f = [...e.dataTransfer.files].filter(x => /\.(xlsx|xls|xlsm|csv)$/i.test(x.name)); if(f.length) readFiles(f); });
+$("addAll").addEventListener("click", () => { $("addAll").hidden = true; addCodes(products.filter(p => p.on).map(p => p.code || p.ean)); });
+$("codesGo").addEventListener("click", () => {
+  const list = $("codes").value.split(/[\s,;]+/).filter(t => ckey(t).length >= 5);
+  const st = $("xstatus");
+  if(!list.length){ st.className = "status err"; st.textContent = "Aucun code dans la case : colle les codes ITM 8 ou EAN."; return; }
+  if(!products.length){ pending = list; st.className = "status"; st.textContent = `${list.length} code${list.length > 1 ? "s" : ""} lu${list.length > 1 ? "s" : ""}. Ajoute maintenant l'export Excel des prix pour retrouver les noms.`; return; }
+  addCodes(list); $("codes").value = "";
 });
 $("search").addEventListener("input", () => {
   const q = fold($("search").value).split(" ").filter(Boolean), ul = $("results"); ul.innerHTML = "";
   if(!q.length){ ul.hidden = true; return; }
-  const hits = products.filter(p => q.every(w => p.key.includes(w))).slice(0, 40); ul.hidden = false;
+  const hits = products.filter(p => p.on && q.every(w => p.key.includes(w))).slice(0, 40); ul.hidden = false;
   if(!hits.length){ ul.innerHTML = '<li class="status" style="padding:7px 10px">Aucun produit trouvé.</li>'; return; }
   hits.forEach(p => {
     const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";

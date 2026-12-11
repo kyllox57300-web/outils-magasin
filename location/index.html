@@ -528,6 +528,17 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
 .pair .qr svg{width:100%;height:100%;display:block}
 .done{align-items:center;text-align:center}
 .done .ico{font-size:3.4rem;line-height:1}
+#pin{position:fixed;inset:0;z-index:20;background:rgba(7,40,70,.92);display:flex;align-items:center;justify-content:center;padding:16px}
+#pin .box{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px;text-align:center}
+#pin h2{margin:0;font-size:1.25rem}
+#pin .dots{display:flex;justify-content:center;gap:14px;min-height:22px}
+#pin .dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--bleu)}
+#pin .dots i.on{background:var(--bleu)}
+#pin .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#pin .keys button{font:inherit;font-size:1.5rem;font-weight:700;min-height:64px;border-radius:12px;border:1.5px solid var(--line);background:#f6f9fc;color:var(--fg);cursor:pointer}
+#pin .keys button:active{background:#e8f3fb}
+#pin input{text-align:center}
+#pin .link{all:unset;cursor:pointer;color:var(--bleu);font-weight:600;font-size:.92rem;padding:6px}
 .out-q{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 </style>
 </head>
@@ -728,9 +739,24 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
       <p class="hint" style="margin:0 0 6px">Réglé sur ce PC ? Scanne ce QR avec l'appareil photo de la tablette pour la régler aussi :</p>
       <div class="pair"><div class="qr" id="pairQr"></div><p class="hint" style="flex:1;min-width:200px">Ce QR contient le réglage secret : ne l'imprime pas et ne le laisse pas à la vue des clients.</p></div>
     </div>
+    <button type="button" class="btn ghost" id="pinChange">🔒 Changer le code vendeur</button>
     <p class="hint">Installer sur la tablette : dans Chrome, menu ⋮ → « Ajouter à l'écran d'accueil » (ou « Installer l'application »). L'outil s'ouvre alors en plein écran, comme une appli.</p>
   </section>
 </div>
+
+<div id="pin" hidden><div class="box">
+  <h2 id="pinT">Code vendeur</h2>
+  <p class="hint" id="pinH" style="margin:0"></p>
+  <div class="dots" id="pinDots"></div>
+  <p class="status err" id="pinErr" style="min-height:1.2em"></p>
+  <div class="keys" id="pinKeys"></div>
+  <div id="pinReset" hidden style="display:flex;flex-direction:column;gap:8px">
+    <label>Code secret de l'envoi <small>(LOC-…, écrit en haut du script dans script.google.com)</small><input type="text" id="pinSecret" autocapitalize="characters" spellcheck="false"></label>
+    <button type="button" class="btn small" id="pinSecretOk">Valider</button>
+  </div>
+  <button type="button" class="link" id="pinForgot" style="align-self:center">Code oublié ?</button>
+  <button type="button" class="btn ghost small" id="pinCancel">Annuler</button>
+</div></div>
 
 <div class="nav" id="nav" hidden><div class="in">
   <p class="err" id="navErr" role="alert"></p>
@@ -3289,12 +3315,12 @@ function markBad(form, errs){
   if(first) first.scrollIntoView({behavior: "smooth", block: "center"});
 }
 let W = null; // l'assistant affiché
-$("prevBtn").onclick = () => {
+$("prevBtn").onclick = guard(() => {
   if(!W.first) return W.go(W.i - 1);
   if(W.opt.leave){ saveDraftNow(); return drawHome(); }
   if(!confirmTwice($("prevBtn"), "Sûr ? Touche encore")) return;
   cancelCurrent();
-};
+});
 $("nextBtn").onclick = () => { readCurrent(); W.next(); };
 function confirmTwice(btn, msg){
   if(btn.dataset.c === "1"){ btn.dataset.c = ""; btn.textContent = btn.dataset.t; return true; }
@@ -3442,12 +3468,13 @@ function depEnter(i){
   }
   if(i === 4) drawSlots($("depSlots"), cur.photos, veh(cur.veh).photos, "Dommage", PH);
   if(i === 5){
+    locked = true;
     SIG.sigDep.size(); $("decharge").textContent = dechargeTxt(cur);
     const v = veh(cur.veh), f = FORMULES[cur.formule];
     $("depRecap").innerHTML = [["Véhicule", `${v.nom} ${v.plaque}`, 1], ["Formule", `${f.nom} (${f.prix} € + 0,40 €/km)`, 1], ["Départ", fDT(fromLocal(cur.depart)), 1], ["Retour prévu", fDT(fromLocal(cur.retourPrevu)), 1],
       ["Conducteur", nomClient(cur) + " · " + cur.tel, 0], ["E-mail", cur.email || "aucun (seul le magasin reçoit le contrat)", 0], ["Km / carburant", `${fKm(cur.km)} · ${CARBU[cur.carbu]}`, 3], ["Photos", `${cur.photos.length} du véhicule, ${cur.papiers.length} des papiers`, 4]]
       .map(([a, b, s]) => `<dt>${a}</dt><dd>${esc(b)}${s >= 3 ? `<button type="button" class="edit" data-go="${s}">modifier</button>` : ""}</dd>`).join("");
-    $("depRecap").querySelectorAll("[data-go]").forEach(b => b.onclick = () => W.go(+b.dataset.go));
+    $("depRecap").querySelectorAll("[data-go]").forEach(b => b.onclick = guard(() => W.go(+b.dataset.go)));
   }
 }
 const DEP_CHECKS = [
@@ -3542,7 +3569,7 @@ async function openRet(id){
 function retEnter(i){
   if(!curRet) return; curRet.step = i; saveDraft();
   if(i === 1) drawSlots($("retSlots"), curRet.retPhotos, veh(curRet.dep.veh).photos, "Dommage", PH);
-  if(i === 2){ SIG.sigRet.size(); retLive(); }
+  if(i === 2){ locked = true; SIG.sigRet.size(); retLive(); }
 }
 function prixRet(o, r){
   const lines = [], dep = fromLocal(o.depart), ret = fromLocal(r.retour), f = FORMULES[o.formule];
@@ -3690,7 +3717,7 @@ function pdfDepart(o){
   y = kvFull(pdf, y, [["Dommages", o.dommages]]);
   y = section(pdf, y, "Décharge de responsabilité et dépôt de caution");
   y = para(pdf, y, dechargeTxt(o).replace(/^DÉCHARGE DE RESPONSABILITÉ\n/, "").replace("\n\nDÉPÔT DE CAUTION\n", "\n"), 8.6);
-  y = para(pdf, y + 1, "Données personnelles : votre identité, votre permis, la copie de vos papiers, les photos du véhicule et votre signature servent seulement à la gestion de cette location (contrat, caution, amendes, sinistres). Ce contrat est envoyé par e-mail au magasin et à vous ; les copies de vos papiers sont envoyées seulement au magasin. Elles ne sont communiquées qu'aux autorités qui les demandent. Vous pouvez y accéder ou les faire corriger auprès du magasin (" + LOUEUR.tel + ").", 7.8);
+  y = para(pdf, y + 1, "Données personnelles : votre identité, votre permis, la copie de vos papiers, les photos du véhicule et votre signature servent seulement à la gestion de cette location (contrat, caution, amendes, sinistres). Ce contrat est envoyé par e-mail au magasin et à vous ; les copies de vos papiers sont envoyées seulement au magasin. Elles ne sont communiquées qu'aux autorités qui les demandent, et sont gardées 1 an après la fin de la location, puis supprimées. Vous pouvez y accéder ou les faire corriger auprès du magasin (" + LOUEUR.tel + ").", 7.8);
   y = para(pdf, y + 1, "Le locataire reconnaît avoir lu et accepté les conditions générales de location courte durée jointes à ce document, et avoir reçu le véhicule dans l'état décrit ci-dessus.", 8.6, true);
   y = signature(pdf, y + 3, o.sig, "Signature du locataire", fDate(fromLocal(o.depart)));
   pdf.addPage(); photos(pdf, 16, o.photos, "Photos du véhicule au départ");
@@ -3813,7 +3840,7 @@ $("pdfBtn").onclick = () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(lastPdf.blob); a.download = lastPdf.name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 };
-$("homeBtn").onclick = () => { lastPdf = null; drawHome(); };
+$("homeBtn").onclick = guard(() => { lastPdf = null; drawHome(); });
 
 /* ===== Réglages ===== */
 const scriptGS = () => `// Location camions Brico Cash Fameck : envoie le contrat PDF au client et au magasin.
@@ -3852,8 +3879,9 @@ function drawPair(){
   const u = location.origin + location.pathname + "#m=" + encodeURIComponent(pref.url) + "&k=" + pref.key, qr = qrcode(0, "L"); qr.addData(u); qr.make();
   $("pairQr").innerHTML = qr.createSvgTag({cellSize: 3, margin: 0, scalable: true});
 }
-$("setupBtn").onclick = () => { if(!$("dep").hidden || !$("ret").hidden){ saveDraftNow(); } openSetup(); };
+$("setupBtn").onclick = async () => { if(!(await askPin({why: "Les réglages sont réservés à l'équipe."}))) return; if(!$("dep").hidden || !$("ret").hidden){ saveDraftNow(); } openSetup(); };
 $("setupClose").onclick = () => drawHome();
+$("pinChange").onclick = () => askPin({change: true});
 $("copyScript").onclick = async () => {
   try{ await navigator.clipboard.writeText(scriptGS()); $("copyScript").textContent = "✔ Script copié"; }
   catch(e){ const r = document.createRange(); r.selectNodeContents($("scriptTxt")); getSelection().removeAllRanges(); getSelection().addRange(r); $("copyScript").textContent = "Sélectionné : fais Ctrl+C"; }
@@ -3873,7 +3901,50 @@ $("testMail").onclick = async () => {
 /* Ne pas quitter la page par erreur pendant une saisie */
 addEventListener("beforeunload", e => { if(!$("dep").hidden || !$("ret").hidden){ saveDraftNow(); e.preventDefault(); e.returnValue = ""; } });
 
-drawHome().then(() => flushOutbox());
+/* ===== Code vendeur : l'outil se verrouille au démarrage, après 10 min sans toucher, et pendant que le client a la tablette ===== */
+const hashPin = async p => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pref.key + ":" + p)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); };
+var locked = false, pinBusy = null;
+function askPin(opt){
+  opt = opt || {};
+  if(pinBusy) return pinBusy;
+  pinBusy = new Promise(done => {
+    const setMode = !pref.pin || opt.change; let val = "", first = null;
+    const t = () => { $("pinT").textContent = setMode ? (first ? "Retape le nouveau code" : "Choisis le code vendeur") : "Code vendeur";
+      $("pinH").textContent = setMode ? "4 chiffres, à donner seulement à l'équipe." : (opt.why || "Réservé à l'équipe du magasin."); };
+    const dots = () => $("pinDots").innerHTML = Array(4).fill(0).map((_, i) => `<i class="${i < val.length ? "on" : ""}"></i>`).join("");
+    const end = ok => { $("pin").hidden = true; pinBusy = null; if(ok) locked = false; done(ok); };
+    $("pinKeys").innerHTML = ["1","2","3","4","5","6","7","8","9","","0","⌫"].map(k => k ? `<button type="button">${k}</button>` : "<span></span>").join("");
+    $("pinKeys").querySelectorAll("button").forEach(b => b.onclick = async () => {
+      $("pinErr").textContent = "";
+      if(b.textContent === "⌫"){ val = val.slice(0, -1); return dots(); }
+      if(val.length >= 4) return; val += b.textContent; dots();
+      if(val.length < 4) return;
+      if(setMode){
+        if(!first){ first = val; val = ""; t(); return dots(); }
+        if(first !== val){ first = null; val = ""; $("pinErr").textContent = "Les deux codes ne sont pas pareils, recommence."; t(); return dots(); }
+        pref.pin = await hashPin(val); savePref(); return end(true);
+      }
+      if(await hashPin(val) === pref.pin) return end(true);
+      val = ""; dots(); $("pinErr").textContent = "Mauvais code.";
+    });
+    $("pinCancel").hidden = !!opt.must; $("pinCancel").onclick = () => end(false);
+    $("pinForgot").hidden = setMode; $("pinReset").hidden = true;
+    $("pinForgot").onclick = () => { $("pinReset").hidden = false; $("pinSecret").focus(); };
+    $("pinSecretOk").onclick = async () => {
+      if($("pinSecret").value.trim().toUpperCase() !== pref.key){ $("pinErr").textContent = "Ce n'est pas le bon code secret."; return; }
+      $("pinSecret").value = ""; pref.pin = null; savePref(); $("pin").hidden = true; pinBusy = null; askPin({change: true}).then(done);
+    };
+    t(); dots(); $("pin").hidden = false;
+  });
+  return pinBusy;
+}
+// verrouille si on ne touche plus la tablette pendant 10 minutes (sauf écran d'envoi en cours)
+let lastTouch = Date.now();
+["pointerdown", "keydown"].forEach(ev => addEventListener(ev, () => { lastTouch = Date.now(); }, true));
+setInterval(() => { if(!locked && $("pin").hidden && Date.now() - lastTouch > 600000){ locked = true; askPin({must: true}); } }, 30000);
+function guard(fn){ return async (...a) => { if(locked && !(await askPin({why: "Le client a la tablette : le vendeur tape son code pour continuer."}))) return; return fn(...a); }; }
+
+(async () => { await askPin({must: true}); await drawHome(); flushOutbox(); })();
 </script>
 </body>
 </html>

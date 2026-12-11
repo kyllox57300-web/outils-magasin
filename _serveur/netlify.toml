@@ -1,0 +1,16 @@
+# Petit serveur des outils du magasin (Netlify, gratuit).
+# Il lit la fiche produit de bricocash.fr / bricomarche.com à la place du navigateur
+# (une page web n'a pas le droit de lire un autre site).
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/produit"
+  to = "/.netlify/functions/produit"
+  status = 200
+
+[[redirects]]
+  from = "/api/image"
+  to = "/.netlify/functions/image"
+  status = 200

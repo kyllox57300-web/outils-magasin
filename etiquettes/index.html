@@ -179,6 +179,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       <div class="status" id="bstatus"></div>
       <label class="drop" id="drop2"><b>📋 Liste des produits à mettre en étiquettes</b><small>clique ou glisse ici ton fichier Excel : codes ITM 8 ou EAN (les noms sont pris dans la base), ou une liste avec la colonne LIBELLE</small><input type="file" id="xls2" accept=".xlsx,.xls,.xlsm,.csv" multiple hidden></label>
       <div class="status" id="xstatus"></div>
+      <label class="check" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="autoSite" checked> 📷 mettre tout seul la photo et le nom de bricocash.fr</label>
+      <button type="button" class="btn ghost" id="siteGo">📷 Chercher les photos et noms sur bricocash.fr</button>
+      <div class="status" id="sstatus" role="status"></div>
       <details class="info codes" id="codesBox">
         <summary>✍️ Ou colle les codes ici</summary>
         <div class="in">
@@ -319,7 +322,7 @@ function drawRows(){
     sel.addEventListener("change", () => { it.icon = sel.value; it.iconAuto = false; ph.innerHTML = it.img ? ph.innerHTML : (it.icon ? iconSvg(it.icon, "#0078bf") : "Photo"); paint(); });
     li.querySelector(".nm").value = it.name; li.querySelector(".big").value = it.big; li.querySelector(".qty").value = it.qty;
     li.querySelector(".nm").addEventListener("input", e => {
-      it.name = e.target.value;
+      it.name = e.target.value; it.nameAuto = false;
       if(it.iconAuto !== false){ const g = guessIcon(it.name); if(g !== it.icon){ it.icon = g; sel.value = g; if(!it.img) ph.innerHTML = g ? iconSvg(g, "#0078bf") : "Photo"; } }
       paint();
     });
@@ -467,9 +470,50 @@ function readWorkbook(buf){
 }
 /* Crée d'un coup les étiquettes d'une liste de produits */
 function addProducts(list){
-  for(const p of list) items.push({name: p.lib, big: guessBig(p.lib), ean: p.ean, qty: 1, img: "", icon: guessIcon(p.lib), iconAuto: true});
-  if(list.length){ cur = items.length - 1; drawRows(); paint(); }
+  const added = list.map(p => ({name: p.lib, nameAuto: true, big: guessBig(p.lib), ean: p.ean, qty: 1, img: "", icon: guessIcon(p.lib), iconAuto: true}));
+  items.push(...added);
+  if(list.length){ cur = items.length - 1; drawRows(); paint(); fromSite(added); }
 }
+/* ===== Photo et nom du site, par le code EAN (petit serveur Netlify : dossier _serveur/ du dépôt) =====
+   Un produit à la fois, avec une pause : le site n'est jamais sollicité en rafale, et le serveur garde les réponses en cache.
+   Si le serveur ne répond pas, rien ne change : la loupe 🔍 reste là. */
+const SITE_API = "https://outils-magasin-photos.netlify.app", SITE_KEY = "bricocash";
+let siteBusy = false;
+async function fromSite(list){
+  if(!SITE_API || !$("autoSite").checked || siteBusy) return;
+  const todo = list.filter(it => it.ean && !it.siteDone && (!it.img || it.nameAuto));
+  if(!todo.length) return;
+  siteBusy = true; $("siteGo").disabled = true;
+  const st = $("sstatus"); st.className = "status"; let ok = 0, n = 0, down = 0;
+  for(const it of todo){
+    n++; st.textContent = `📷 Photos et noms du site : ${n} / ${todo.length}…`;
+    try{
+      const r = await (await fetch(`${SITE_API}/api/produit?site=${SITE_KEY}&ean=${encodeURIComponent(it.ean)}`)).json();
+      if(r.erreur){ down++; }
+      else {
+        it.siteDone = true;
+        if(r.trouve){
+          ok++;
+          if(r.nomCourt && it.nameAuto){ it.name = r.nomCourt; if(it.iconAuto !== false) it.icon = guessIcon(it.name) || it.icon; }
+          if(r.image && !it.img){ const b = await fetch(`${SITE_API}/api/image?u=${encodeURIComponent(r.image)}`); if(b.ok) await setImg(it, await b.blob()); }
+          drawRows(); paint();
+        }
+      }
+    }catch(e){ down++; }
+    if(down >= 3 && !ok) break;
+    await new Promise(r => setTimeout(r, 400));
+  }
+  siteBusy = false; $("siteGo").disabled = false; save();
+  st.className = down >= 3 && !ok ? "status err" : "status";
+  st.textContent = down >= 3 && !ok ? "📷 Le serveur des photos ne répond pas. Utilise la loupe 🔍 en attendant."
+    : `📷 ${ok} sur ${todo.length} trouvé${ok > 1 ? "s" : ""} sur bricocash.fr.` + (ok < todo.length ? " Pour les autres : la loupe 🔍." : "");
+}
+$("siteGo").addEventListener("click", () => {
+  const st = $("sstatus");
+  if(!items.some(it => it.ean)){ st.className = "status"; st.textContent = "Aucune étiquette avec un code EAN : crée-les depuis la base du magasin."; return; }
+  items.forEach(it => { if(!it.img) delete it.siteDone; });
+  const was = $("autoSite").checked; $("autoSite").checked = true; fromSite(items).finally(() => $("autoSite").checked = was);
+});
 const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
 /* … ou d'une liste de codes, retrouvés dans la base (dans l'ordre de la liste) */
 function addCodes(list){

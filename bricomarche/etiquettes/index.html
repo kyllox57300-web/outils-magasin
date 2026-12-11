@@ -212,7 +212,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       <ul class="rows" id="rows"></ul>
       <div class="status"><b>Flèche :</b> le petit menu <b>— ⬆ ⬇</b> de chaque ligne ajoute une flèche vers le bac du haut ou du bas (— = pas de flèche).</div>
       <div class="status"><b>Image :</b> un <b>pictogramme</b> est choisi tout seul d'après le nom (tu peux le changer dans la liste). Pour une vraie photo : clique sur 🔍 pour chercher l'image, fais un clic droit sur l'image → <b>Copier l'image</b>, reviens ici et fais <b>Ctrl+V</b>. Tu peux aussi cliquer sur le carré de gauche ou y glisser une image.</div>
-      <label class="check" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="siteFirst" checked> 🔍 cherche les images sur bricomarche.com</label>
+      <label class="check" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="siteFirst" checked> 🔍 cherche sur bricomarche.com (fiche du produit par le code EAN)</label>
       <details class="info" id="info">
         <summary>ℹ️ Quelles images utiliser, et pourquoi ?</summary>
         <div class="in">
@@ -361,9 +361,12 @@ function drawRows(){
       if(!it.ean && products.length){ const n = norm(it.name), m = products.find(p => p.lib === n && p.ean); if(m){ it.ean = m.ean; save(); const eb = li.querySelector(".ean"); eb.hidden = false; eb.textContent = m.ean; } }
       const ean = (it.ean || "").trim(), q = ean || (it.name || "").trim(); if(!q){ li.querySelector(".nm").focus(); return; }
       if(ean) navigator.clipboard?.writeText(ean).catch(() => {});
-      const site = $("siteFirst").checked && !ean ? "site:bricomarche.com " : "";
-      cur = i; window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(site + q), "_blank", "noopener");
-      $("pasteHint").textContent = (ean ? `Code EAN ${ean} copié (Ctrl+V dans la recherche du site). ` : "") + `Copie une image, puis reviens ici et fais Ctrl+V : elle ira sur « ${it.name || q} ».`;
+      /* Sur bricomarche.com, la fiche produit s'ouvre directement avec le code EAN dans l'adresse (/p/…/EAN) */
+      const onSite = $("siteFirst").checked;
+      const url = ean && onSite ? "https://www.bricomarche.com/p/produit/" + encodeURIComponent(ean)
+        : "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent((onSite ? "site:bricomarche.com " : "") + q);
+      cur = i; window.open(url, "_blank", "noopener");
+      $("pasteHint").textContent = (ean && onSite ? `Fiche du produit ouverte sur bricomarche.com (si la page est vide, le produit n'y est pas : décoche « cherche sur bricomarche.com » pour chercher sur Google). ` : ean ? `Code EAN ${ean} copié. ` : "") + `Clic droit sur la photo → Copier l'image, puis reviens ici et fais Ctrl+V : elle ira sur « ${it.name || q} ».`;
     });
     const eb = li.querySelector(".ean");
     if(it.ean){ eb.hidden = false; eb.textContent = it.ean; }

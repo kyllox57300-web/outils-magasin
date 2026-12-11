@@ -357,9 +357,11 @@ function drawRows(){
     li.addEventListener("click", () => { cur = i; ul.querySelectorAll("li").forEach((x, j) => x.classList.toggle("on", j === i)); });
     li.querySelector(".find").addEventListener("click", () => {
       /* Avec le code EAN (produit venu de l'export), on cherche le code : c'est le bon produit à coup sûr */
+      /* Étiquette faite avant ou tapée à la main : on retrouve son EAN dans la base par le nom */
+      if(!it.ean && products.length){ const n = norm(it.name), m = products.find(p => p.lib === n && p.ean); if(m){ it.ean = m.ean; save(); const eb = li.querySelector(".ean"); eb.hidden = false; eb.textContent = m.ean; } }
       const ean = (it.ean || "").trim(), q = ean || (it.name || "").trim(); if(!q){ li.querySelector(".nm").focus(); return; }
       if(ean) navigator.clipboard?.writeText(ean).catch(() => {});
-      const site = $("siteFirst").checked ? "site:bricomarche.com " : "";
+      const site = $("siteFirst").checked && !ean ? "site:bricomarche.com " : "";
       cur = i; window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(site + q), "_blank", "noopener");
       $("pasteHint").textContent = (ean ? `Code EAN ${ean} copié (Ctrl+V dans la recherche du site). ` : "") + `Copie une image, puis reviens ici et fais Ctrl+V : elle ira sur « ${it.name || q} ».`;
     });
@@ -461,7 +463,12 @@ function readWorkbook(buf){
       for(const r of rows) for(const c of r){ const t = String(c ?? "").trim(); if(/^[\d\s.]+$/.test(t)){ const k = ckey(t); if(k.length >= 5 && k.length <= 13) codes.push(t); } }
       continue;
     }
-    const head = rows[h].map(norm), lib = head.indexOf("LIBELLE"), itm = head.indexOf("ITM 8"), ean = head.indexOf("EAN"), actif = head.indexOf("ACTIF");
+    const head = rows[h].map(norm), lib = head.indexOf("LIBELLE"), actif = head.indexOf("ACTIF");
+    /* Les noms de colonnes changent selon l'export (EAN, CODE EAN, GENCOD, EAN13…) : on cherche large */
+    let itm = head.indexOf("ITM 8"); if(itm < 0) itm = head.findIndex(c => /^ITM|CODE ART|^ARTICLE$|^REF/.test(c));
+    let ean = head.indexOf("EAN"); if(ean < 0) ean = head.findIndex(c => /EAN|GENCOD|GTIN|CODE.?BARRE/.test(c));
+    /* Toujours rien : la colonne dont les cases sont des codes à 13 chiffres */
+    if(ean < 0){ const body = rows.slice(h + 1, h + 60); ean = head.findIndex((c, j) => j !== itm && body.filter(r => /^\d{12,14}$/.test(String(r[j] ?? "").trim())).length > body.length / 2); }
     const seen = new Set(), out = [];
     for(const r of rows.slice(h + 1)){
       const l = norm(r[lib]); if(!l) continue;
@@ -501,7 +508,7 @@ const waitMsg = n => { const st = $("xstatus"); st.className = "status"; st.text
 const DB = KEY + "-base";
 function idb(mode, fn){ return new Promise((ok, ko) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("b"); r.onerror = () => ko(r.error);
   r.onsuccess = () => { const t = r.result.transaction("b", mode), q = fn(t.objectStore("b")); t.oncomplete = () => ok(q && q.result); t.onerror = () => ko(t.error); }; }); }
-function baseMsg(date){ const st = $("bstatus"); st.className = "status"; st.textContent = `✅ ${products.length} produits dans la base` + (date ? ` (chargée le ${new Date(date).toLocaleDateString("fr-FR")})` : "") + "."; $("searchWrap").hidden = false; }
+function baseMsg(date){ const st = $("bstatus"); st.className = "status"; const ne = products.filter(p => p.ean).length; st.textContent = `✅ ${products.length} produits dans la base` + (ne ? "" : " ⚠️ aucun code EAN trouvé dans ce fichier") + (date ? ` (chargée le ${new Date(date).toLocaleDateString("fr-FR")})` : "") + "."; $("searchWrap").hidden = false; }
 idb("readonly", o => o.get("base")).then(d => { if(d && d.products && !products.length){ products = d.products; baseMsg(d.date); if(pending.length){ const l = pending; pending = []; addCodes(l); } } }).catch(() => {});
 async function readBase(f){
   const st = $("bstatus");

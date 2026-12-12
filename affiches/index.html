@@ -569,7 +569,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .link:focus-visible{outline:2px solid var(--bleu);outline-offset:2px}
 .link.danger{color:var(--rouge)}
 .sel{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
-.sel li{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.sel li{display:flex;flex-shrink:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .sel li.on{border-color:var(--bleu);background:#eef5fb}
 .sel .pick{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;justify-content:space-between;gap:8px;padding:7px 10px;cursor:pointer;font-size:.84rem}
 .sel .pick .lib{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -653,8 +653,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       </div>
       <div id="fileBox">
       <label class="drop" id="drop">
-        <b>📂 Glisser l'export Excel des prix ici</b>
-        <small>le même fichier que pour les cuisines · il reste sur ce PC</small>
+        <b>📂 Glisser ici l'export Excel des prix<br>ou le fichier d'une opération (soldes…)</b>
+        <small>fichier d'opération : toutes les affiches se créent d'un coup · rien ne quitte ce PC</small>
         <input type="file" id="xls" accept=".xlsx,.xls,.xlsm" hidden>
       </label>
       <div class="status" id="xstatus"></div>
@@ -688,6 +688,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
         </label>
         <label id="remWrap">Remise (%)<input type="text" id="rem" value="30" inputmode="numeric"></label>
       </div>
+      <small id="remFile" class="status" hidden></small>
       <label id="roundWrap">Arrondi du prix remisé
         <select id="round">
           <option value="exact">Au centime près</option>
@@ -829,7 +830,8 @@ const g = () => ({
 /* Prix d'un article : calculé depuis le prix magasin, sauf si modifié à la main */
 function prices(it, G){
   if(it.manual || it.base == null) return {price: num(it.price), old: num(it.old)};
-  if(G.op === "pct" && G.rem > 0) return {price: roundPrice(it.base * (1 - G.rem / 100), G.round), old: it.base};
+  const rem = it.rem != null ? it.rem : G.rem;  // remise du fichier d'opération, sinon celle de l'étape 2
+  if(G.op === "pct" && rem > 0) return {price: roundPrice(it.base * (1 - rem / 100), G.round), old: it.base};
   return {price: it.base, old: null};
 }
 
@@ -874,8 +876,9 @@ function fillEditor(){
 }
 function syncEditorInfo(){
   const it = items[cur]; if(!it) return;
-  $("baseInfo").hidden = !(it.manual && it.base != null);
-  $("baseInfo").textContent = "Prix affiché modifié à la main : la remise de l'étape 2 ne s'applique plus à ce produit.";
+  $("baseInfo").hidden = !((it.manual || it.rem != null) && it.base != null);
+  $("baseInfo").textContent = it.manual ? "Prix affiché modifié à la main : la remise de l'étape 2 ne s'applique plus à ce produit."
+    : `Remise du fichier d'opération : ${it.rem} %. Elle remplace celle de l'étape 2 pour ce produit.`;
   $("recalc").hidden = !(it.manual && it.base != null);
 }
 ["name","details","ref","unit","eco"].forEach(id => $(id).addEventListener("input", e => {
@@ -1015,6 +1018,9 @@ function update(){
   $("op").closest("label").hidden = G.rayon;
   $("typeHint").textContent = G.rayon ? "Prix rayon : le prix normal, sans remise ni bandeau, juste un trait jaune sous le logo." : free ? "Modèle libre : tu choisis le texte du bandeau et les couleurs." : "Les couleurs vont avec l'opération : elles ne se changent pas.";
   $("remWrap").hidden = G.op !== "pct"; $("roundWrap").hidden = G.op !== "pct";
+  const rems = [...new Set(items.filter(it => it.rem != null).map(it => it.rem))].sort((a, b) => a - b);
+  $("remFile").hidden = G.op !== "pct" || !rems.length;
+  $("remFile").textContent = `Les produits du fichier d'opération gardent leur remise (${rems.map(r => r + " %").join(", ").replace(/, ([^,]*)$/, " ou $1")}) : la case « Remise » ne sert que pour les autres.`;
   $("perWrap").hidden = G.layout !== "tg";
   const [w, h] = G.format.split("x").map(Number), strip = w === 297 && h === 105;
   $("pagesize").textContent = strip ? "@page{size:297mm 210mm;margin:0}" : `@page{size:${w}mm ${h}mm;margin:0}`;
@@ -1071,14 +1077,13 @@ function load(){
 }
 
 /* ===== Fichier Excel : on ne lit QUE code, libellé, prix de vente, éco-part ===== */
-function readWorkbook(buf){
-  const wb = XLSX.read(buf, {type:"array"});
+function readPrices(wb){
   for(const name of wb.SheetNames){
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:""});
     const h = rows.findIndex(r => r.some(c => norm(c) === "LIBELLE") && r.some(c => norm(c) === "P VENTE"));
     if(h < 0) continue;
     const head = rows[h].map(norm), col = n => head.indexOf(n);
-    const C = {itm:col("ITM 8"), ean:col("EAN"), lib:col("LIBELLE"), pv:col("P VENTE"), eco:col("ECO-PART"), actif:col("ACTIF")};
+    const C = {itm:col("ITM 8"), ean:col("EAN") >= 0 ? col("EAN") : col("EAN 13"), lib:col("LIBELLE"), pv:col("P VENTE"), eco:col("ECO-PART"), actif:col("ACTIF")};
     const seen = new Map();
     for(const r of rows.slice(h + 1)){
       const lib = norm(r[C.lib]); const pv = num(r[C.pv]);
@@ -1092,7 +1097,72 @@ function readWorkbook(buf){
     }
     return [...seen.values()].filter(x => x.actif).map(x => x.it);
   }
+  return null;
+}
+function readWorkbook(buf){
+  const wb = XLSX.read(buf, {type:"array"});
+  const op = readOperation(wb), list = readPrices(wb);
+  if(op) return {op, list};
+  if(list) return {list};
   throw new Error("Colonnes « LIBELLE » et « P VENTE » introuvables. Vérifie que c'est bien l'export des prix.");
+}
+/* ===== Fichier d'opération (ex. soldes de la centrale) : on ne lit QUE EAN, libellé, prix magasin, remise, prix remisé =====
+   Les colonnes P A, STOCK, ROTATION… du fichier ne sont jamais lues. */
+function readOperation(wb){
+  const F = c => fold(c).replace(/\s+/g, " ");
+  for(const name of wb.SheetNames){
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:""});
+    const h = rows.findIndex(r => r.some(c => F(c) === "EAN" || F(c) === "EAN 13") && r.some(c => /^LIBELLE/.test(F(c))) && r.some(c => /REMISE/.test(F(c))));
+    if(h < 0) continue;
+    const head = rows[h].map(F), find = t => head.findIndex(t);
+    const C = {ean: find(c => c === "EAN" || c === "EAN 13"), lib: find(c => /^LIBELLE/.test(c)),
+      pv: find(c => /^(PRIX|P VENTE|PV)\b/.test(c) && !/REMIS/.test(c)), rem: find(c => /%|REMISE$/.test(c) && /REMISE/.test(c) && !/^PRIX/.test(c)),
+      prem: find(c => /^PRIX REMIS/.test(c))};
+    if(C.lib < 0 || C.pv < 0) continue;
+    const pct = v => { if(v === "" || v == null) return null; let n = num(String(v).replace("%", "")); if(n == null) return null; if(n <= 1 && !/%/.test(String(v))) n *= 100; return Math.round(n * 10) / 10; };
+    const list = [];
+    for(const r of rows.slice(h + 1)){
+      const lib = norm(r[C.lib]), pv = num(r[C.pv]);
+      if(!lib || !pv) continue;
+      let rem = C.rem >= 0 ? pct(r[C.rem]) : null;
+      const pr = C.prem >= 0 ? num(r[C.prem]) : null;
+      if(rem == null && pr && pr < pv) rem = Math.round((1 - pr / pv) * 1000) / 10;
+      list.push({ean: C.ean >= 0 ? String(r[C.ean] ?? "").trim() : "", lib, pv, rem: rem > 0 && rem < 100 ? rem : null});
+    }
+    if(!list.length) continue;
+    // Nom de l'opération et dates (feuille « OPERATION » ou en-tête du fichier)
+    let type = "", from = "", to = "";
+    const day = v => {
+      if(typeof v === "number" && v > 30000 && v < 80000){ const d = XLSX.SSF.parse_date_code(v); return `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`; }
+      const m = String(v ?? "").match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/); return m ? `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}` : "";
+    };
+    for(const sn of wb.SheetNames){
+      const R = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:true, defval:""}).slice(0, 40);
+      R.forEach((r, i) => r.forEach((c, j) => {
+        const t = F(c);
+        if(!type){ if(/BLACK FRIDAY/.test(t)) type = "BLACK FRIDAY"; else if(/\bSOLDES\b/.test(t)) type = "SOLDES"; else if(/DESTOCKAGE/.test(t)) type = "DÉSTOCKAGE"; else if(/^(OPERATION )?.*\bPROMO/.test(t) && t.length < 80) type = "PROMO"; }
+        const pick = () => { for(let k = i; k < Math.min(i + 4, R.length); k++){ const d = day(k === i ? "" : R[k][j]) || (k === i ? day(String(c).split(":").slice(1).join(":")) : ""); if(d) return d; } return ""; };
+        if(!from && /^DATE DE DEBUT|^DEBUT/.test(t)) from = pick();
+        if(!to && /^DATE DE FIN|^FIN\b/.test(t)) to = pick();
+      }));
+    }
+    return {items: list, type, from, to};
+  }
+  return null;
+}
+function applyOperation(op){
+  const byEan = new Map(products.filter(p => p.ean).map(p => [String(p.ean).replace(/^0+/, ""), p]));
+  items.forEach(it => it.photo && URL.revokeObjectURL(it.photo));
+  items = op.items.map(o => {
+    const p = byEan.get(o.ean.replace(/^0+/, ""));  // l'export des prix (s'il est chargé) donne la référence ITM et l'éco-part
+    const it = newItem({lib: o.lib, itm: p ? p.itm : "", pv: o.pv, eco: p ? p.eco : 0});
+    it.rem = o.rem; it.ean = o.ean; return it;
+  });
+  if(op.type) $("type").value = op.type;
+  $("op").value = "pct"; $("round").value = "exact"; $("pct").checked = true;  // le prix affiché = le prix remisé du fichier, au centime
+  if(op.from) $("from").value = op.from;
+  if(op.to) $("to").value = op.to;
+  cur = items.length ? 0 : -1; fillEditor(); update();
 }
 function setProducts(list, label){
   products = list.map(([itm, ean, lib, pv, eco]) => ({itm, ean, lib, pv, eco, key: fold(lib) + " " + itm + " " + ean}));
@@ -1104,10 +1174,22 @@ async function loadFile(file){
   $("xstatus").className = "status"; $("xstatus").textContent = "Lecture du fichier…";
   try{
     if(typeof XLSX === "undefined") throw new Error("Le lecteur Excel n'a pas pu se charger. Recharge la page.");
-    const list = readWorkbook(await file.arrayBuffer());
+    const {op, list} = readWorkbook(await file.arrayBuffer());
     const label = "fichier du " + new Date().toLocaleDateString("fr-FR");
-    setProducts(list, label);
-    try{ localStorage.setItem(PKEY, JSON.stringify({label, list})); }catch(e){}
+    if(list){
+      setProducts(list, label);
+      try{ localStorage.setItem(PKEY, JSON.stringify({label, list})); }catch(e){}
+    }
+    if(op){
+      const had = items.length;
+      applyOperation(op);
+      const noRem = op.items.filter(o => o.rem == null).length;
+      $("xstatus").className = "status";
+      $("xstatus").textContent = `✅ ${op.items.length} affiches créées depuis le fichier d'opération` +
+        (op.type ? ` (${op.type.toLowerCase()}` + (op.from && op.to ? ` du ${frDate(op.from)} au ${frDate(op.to)})` : ")") : "") + "." +
+        (noRem ? ` ${noRem} produit${noRem > 1 ? "s" : ""} sans remise dans le fichier : la remise de l'étape 2 s'applique.` : "") +
+        (had ? " L'ancienne liste a été remplacée." : "") + (products.length ? "" : " Astuce : charge aussi l'export des prix pour avoir les éco-parts.");
+    }
   }catch(e){ $("xstatus").className = "status err"; $("xstatus").textContent = e.message; }
 }
 function search(){

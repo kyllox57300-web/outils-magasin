@@ -599,8 +599,8 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
       <div class="choice veh" id="vehChoice" data-f="veh"></div>
       <h3>Quelle formule ?</h3>
       <div class="choice" data-f="formule">
-        <label><input type="radio" name="formule" value="h1"><span>1 heure<small>20 € + 0,40 €/km</small></span></label>
-        <label><input type="radio" name="formule" value="demi"><span>½ journée<small>45 € + 0,40 €/km</small></span></label>
+        <label><input type="radio" name="formule" value="h1"><span>1 heure<small>20 € + 0,50 €/km</small></span></label>
+        <label><input type="radio" name="formule" value="demi"><span>½ journée<small>45 € + 0,50 €/km</small></span></label>
       </div>
       <div class="g2">
         <label>Départ<input type="datetime-local" name="depart"></label>
@@ -3094,7 +3094,7 @@ const VEHICULES = [
   {id: "EV-427-WA", nom: "Camion benne", plaque: "EV-427-WA", photos: ["Avant", "Côté gauche", "Côté droit", "Arrière", "Benne", "Compteur (km et carburant)"]}
 ];
 const FORMULES = {h1: {nom: "1 heure", prix: 20, duree: 60}, demi: {nom: "½ journée", prix: 45, duree: 240}};
-const PRIX_KM = 0.40, FERMETURE = 19, MANQUANT = {gilet: 10, triangle: 10, cric: 150}, SANGLE = 40;
+const PRIX_KM = 0.50, FERMETURE = 19, MANQUANT = {gilet: 10, triangle: 10, cric: 150}, SANGLE = 40;
 const CARBU = ["Vide", "1/4", "1/2", "3/4", "Plein"], PROPRE = ["Propre", "Moyen", "Sale"];
 const PAPIERS = ["Permis recto", "Permis verso", "Pièce d'identité", "Justificatif de domicile"];
 const MAGASIN_MAIL = "pdv07479@mousquetaires.com", MAX_DOMMAGES = 8;
@@ -3471,7 +3471,7 @@ function depEnter(i){
     locked = true;
     SIG.sigDep.size(); $("decharge").textContent = dechargeTxt(cur);
     const v = veh(cur.veh), f = FORMULES[cur.formule];
-    $("depRecap").innerHTML = [["Véhicule", `${v.nom} ${v.plaque}`, 1], ["Formule", `${f.nom} (${f.prix} € + 0,40 €/km)`, 1], ["Départ", fDT(fromLocal(cur.depart)), 1], ["Retour prévu", fDT(fromLocal(cur.retourPrevu)), 1],
+    $("depRecap").innerHTML = [["Véhicule", `${v.nom} ${v.plaque}`, 1], ["Formule", `${f.nom} (${f.prix} € + 0,50 €/km, carburant compris)`, 1], ["Départ", fDT(fromLocal(cur.depart)), 1], ["Retour prévu", fDT(fromLocal(cur.retourPrevu)), 1],
       ["Conducteur", nomClient(cur) + " · " + cur.tel, 0], ["E-mail", cur.email || "aucun (seul le magasin reçoit le contrat)", 0], ["Km / carburant", `${fKm(cur.km)} · ${CARBU[cur.carbu]}`, 3], ["Photos", `${cur.photos.length} du véhicule, ${cur.papiers.length} des papiers`, 4]]
       .map(([a, b, s]) => `<dt>${a}</dt><dd>${esc(b)}${s >= 3 ? `<button type="button" class="edit" data-go="${s}">modifier</button>` : ""}</dd>`).join("");
     $("depRecap").querySelectorAll("[data-go]").forEach(b => b.onclick = guard(() => W.go(+b.dataset.go)));
@@ -3575,7 +3575,7 @@ function prixRet(o, r){
   const lines = [], dep = fromLocal(o.depart), ret = fromLocal(r.retour), f = FORMULES[o.formule];
   const km = Math.max(0, (+r.km || 0) - o.km);
   lines.push([`Forfait ${f.nom}`, f.prix, o.basePayee ? "déjà payé" : ""]);
-  lines.push([`Kilomètres : ${fKm(km)} × 0,40 €`, km * PRIX_KM]);
+  lines.push([`Kilomètres : ${fKm(km)} × 0,50 € (carburant compris)`, km * PRIX_KM]);
   if(apres19(ret, dep)) lines.push(["Rendu après 19 h : ½ journée en plus", FORMULES.demi.prix]);
   for(const k of ["gilet", "triangle", "cric"]) if(o[k] && !r[k]) lines.push([`${k[0].toUpperCase() + k.slice(1)} manquant`, MANQUANT[k]]);
   if(o.sangle && !r.sangle) lines.push(["Sangle non rendue (caution gardée)", SANGLE]);
@@ -3593,7 +3593,7 @@ function retLive(){
   $("wKm").hidden = !(km != null && km < o.km); $("wKm").textContent = `Le compteur (${fKm(km || 0)}) est plus petit qu'au départ (${fKm(o.km)}) : vérifie.`;
   if(km != null && km - o.km > 500){ $("wKm").hidden = false; $("wKm").textContent = `${fKm(km - o.km)} parcourus : vérifie le compteur.`; }
   const c = curRet.carbu === "" || curRet.carbu == null ? null : +curRet.carbu;
-  $("wFuel").hidden = !(c != null && c < o.carbu); $("wFuel").textContent = `Moins de carburant qu'au départ (${CARBU[o.carbu]} → ${CARBU[c] || ""}).`;
+  $("wFuel").hidden = !(c != null && c < o.carbu); $("wFuel").textContent = `Moins de carburant qu'au départ (${CARBU[o.carbu]} → ${CARBU[c] || ""}) : rien à facturer, le carburant est compris dans le prix au km.`;
 }
 const RET_CHECKS = [
   () => { const e = [], r = curRet, o = r.dep;
@@ -3702,7 +3702,7 @@ function photos(pdf, y, arr, titre, cols){
   });
   return y + h + ch + gap + 2;
 }
-function vehRows(o){ const v = veh(o.veh), f = FORMULES[o.formule]; return [["Véhicule", `${v.nom} ${v.plaque}`], ["Formule", `${f.nom} : ${f.prix} € + 0,40 €/km`], ["Départ", fDT(fromLocal(o.depart))], ["Retour prévu", fDT(fromLocal(o.retourPrevu))]]; }
+function vehRows(o){ const v = veh(o.veh), f = FORMULES[o.formule]; return [["Véhicule", `${v.nom} ${v.plaque}`], ["Formule", `${f.nom} : ${f.prix} € + 0,50 €/km, carburant compris`], ["Départ", fDT(fromLocal(o.depart))], ["Retour prévu", fDT(fromLocal(o.retourPrevu))]]; }
 function pdfDepart(o){
   const pdf = doc(); let y = head(pdf, "CONTRAT DE LOCATION · ÉTAT DE DÉPART", `Location n° ${o.id} · vendeur : ${o.vendeur}`);
   y = section(pdf, y, "Véhicule"); y = kv(pdf, y, vehRows(o));

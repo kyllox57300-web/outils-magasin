@@ -528,6 +528,16 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
 .pair .qr svg{width:100%;height:100%;display:block}
 .done{align-items:center;text-align:center}
 .done .ico{font-size:3.4rem;line-height:1}
+#cam{position:fixed;inset:0;z-index:15;background:#000;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#cam video{width:100%;height:100%;min-height:0;object-fit:contain;background:#000;display:block}
+#cam .camTop{position:absolute;top:0;left:0;right:0;padding:14px 18px 26px;background:linear-gradient(rgba(0,0,0,.8),rgba(0,0,0,0));color:#fff;text-align:center;font-size:1.3rem;font-weight:800;pointer-events:none}
+#cam .camTop small{display:block;font-size:.95rem;font-weight:600;color:#cfe6f7;margin-top:3px;min-height:1.2em}
+#cam .camBar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:#000}
+#cam .camBar .btn{flex:1;min-width:0;max-width:260px;background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.6);font-size:1rem;line-height:1.2}
+#camShot{all:unset;flex:none;width:84px;height:84px;border-radius:50%;background:#fff;border:6px solid var(--jaune);box-shadow:0 0 0 3px #fff;cursor:pointer}
+#camShot:disabled{opacity:.5}
+#camFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+#camFlash.on{opacity:.85;transition:none}
 #pin{position:fixed;inset:0;z-index:20;background:rgba(7,40,70,.92);display:flex;align-items:center;justify-content:center;padding:16px}
 #pin .box{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px;text-align:center}
 #pin h2{margin:0;font-size:1.25rem}
@@ -599,8 +609,8 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
       <div class="choice veh" id="vehChoice" data-f="veh"></div>
       <h3>Quelle formule ?</h3>
       <div class="choice" data-f="formule">
-        <label><input type="radio" name="formule" value="h1"><span>1 heure<small>20 € + 0,40 €/km</small></span></label>
-        <label><input type="radio" name="formule" value="demi"><span>½ journée<small>45 € + 0,40 €/km</small></span></label>
+        <label><input type="radio" name="formule" value="h1"><span>1 heure<small>20 € + 0,50 €/km</small></span></label>
+        <label><input type="radio" name="formule" value="demi"><span>½ journée<small>45 € + 0,50 €/km</small></span></label>
       </div>
       <div class="g2">
         <label>Départ<input type="datetime-local" name="depart"></label>
@@ -742,6 +752,13 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
     <button type="button" class="btn ghost" id="pinChange">🔒 Changer le code vendeur</button>
     <p class="hint">Installer sur la tablette : dans Chrome, menu ⋮ → « Ajouter à l'écran d'accueil » (ou « Installer l'application »). L'outil s'ouvre alors en plein écran, comme une appli.</p>
   </section>
+</div>
+
+<div id="cam" hidden>
+  <video id="camVid" playsinline muted autoplay></video>
+  <div class="camTop"><span id="camLbl"></span><small id="camN"></small></div>
+  <div id="camFlash"></div>
+  <div class="camBar"><button type="button" class="btn ghost" id="camClose">Fermer</button><button type="button" id="camShot" aria-label="Prendre la photo"></button><button type="button" class="btn ghost" id="camAlt">Appareil photo de la tablette</button></div>
 </div>
 
 <div id="pin" hidden><div class="box">
@@ -3094,7 +3111,7 @@ const VEHICULES = [
   {id: "EV-427-WA", nom: "Camion benne", plaque: "EV-427-WA", photos: ["Avant", "Côté gauche", "Côté droit", "Arrière", "Benne", "Compteur (km et carburant)"]}
 ];
 const FORMULES = {h1: {nom: "1 heure", prix: 20, duree: 60}, demi: {nom: "½ journée", prix: 45, duree: 240}};
-const PRIX_KM = 0.40, FERMETURE = 19, MANQUANT = {gilet: 10, triangle: 10, cric: 150}, SANGLE = 40;
+const PRIX_KM = 0.50, FERMETURE = 19, MANQUANT = {gilet: 10, triangle: 10, cric: 150}, SANGLE = 40;
 const CARBU = ["Vide", "1/4", "1/2", "3/4", "Plein"], PROPRE = ["Propre", "Moyen", "Sale"];
 const PAPIERS = ["Permis recto", "Permis verso", "Pièce d'identité", "Justificatif de domicile"];
 const MAGASIN_MAIL = "pdv07479@mousquetaires.com", MAX_DOMMAGES = 8;
@@ -3201,6 +3218,7 @@ function drawSlots(box, store, labels, extraLabel, opts){
       el.querySelector(".x").onclick = () => { store.splice(store.indexOf(c.p), 1); if(!labels.includes(c.label)) renumber(store, labels, extraLabel); drawSlots(box, store, labels, extraLabel, opts); saveDraft(); };
     } else {
       const inp = el.querySelector("input");
+      inp.onclick = e => { if(camSkip){ camSkip = false; return; } if(canCam()){ e.preventDefault(); openCam({box, store, labels, extraLabel, opts, label: c.label, add: !!c.add, inp}); } };
       inp.onchange = async () => {
         const f = inp.files[0]; if(!f) return;
         el.innerHTML = `<span class="i">⏳</span><span>Photo…</span>`;
@@ -3212,6 +3230,46 @@ function drawSlots(box, store, labels, extraLabel, opts){
     box.appendChild(el);
   }
 }
+/* Caméra dans la page : la tablette ne quitte plus l'outil pour prendre une photo
+   (avec l'appareil photo d'Android, Chrome fermait parfois la page : saisie perdue et code redemandé) */
+let camStream = null, camCtx = null, camFallback = false, camSkip = false;
+const canCam = () => !camFallback && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+async function openCam(ctx){
+  camCtx = ctx; $("camLbl").textContent = "📷 " + ctx.label; $("camN").textContent = "Ouverture de la caméra…"; $("cam").hidden = false;
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: "environment"}, width: {ideal: 1920}, height: {ideal: 1440}}});
+    $("camVid").srcObject = camStream; await $("camVid").play().catch(() => {});
+    $("camN").textContent = ctx.opts === PAP ? "Pose le papier à plat, bien éclairé, puis appuie sur le bouton rond." : ctx.add ? "Photo du dommage, puis le bouton rond." : "Cadre bien le véhicule, puis appuie sur le bouton rond.";
+  }catch(e){ closeCam(); camFallback = true; navErr("La caméra n'a pas pu s'ouvrir dans l'outil (autorisation refusée ?). Touche encore la case : l'appareil photo de la tablette va s'ouvrir."); }
+}
+function closeCam(){
+  if(camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null;
+  $("camVid").srcObject = null; $("cam").hidden = true; camCtx = null;
+}
+async function grab(){
+  const v = $("camVid"), track = camStream.getVideoTracks()[0];
+  if(window.ImageCapture){ try{ const b = await new ImageCapture(track).takePhoto(); if(b && b.size) return b; }catch(e){} }
+  const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
+  return await new Promise(r => c.toBlob(r, "image/jpeg", .92));
+}
+$("camShot").onclick = async () => {
+  const ctx = camCtx; if(!camStream || !ctx || !$("camVid").videoWidth) return;
+  const btn = $("camShot"); btn.disabled = true;
+  $("camFlash").classList.add("on"); setTimeout(() => $("camFlash").classList.remove("on"), 60);
+  try{
+    const p = await shrink(await grab(), ctx.opts.max, ctx.opts.q); p.label = ctx.label;
+    const old = ctx.store.findIndex(x => x.label === ctx.label); if(old >= 0) ctx.store.splice(old, 1);
+    ctx.store.push(p); drawSlots(ctx.box, ctx.store, ctx.labels, ctx.extraLabel, ctx.opts); saveDraft();
+    // case suivante sans fermer la caméra
+    const next = ctx.add ? null : ctx.labels.find(l => !ctx.store.some(x => x.label === l));
+    if(!next) return closeCam();
+    ctx.label = next; $("camLbl").textContent = "📷 " + next; $("camN").textContent = "✔ Photo enregistrée. Suivante :";
+  }catch(e){ $("camN").textContent = "La photo n'a pas pu être prise, recommence."; }
+  finally{ btn.disabled = false; }
+};
+$("camClose").onclick = closeCam;
+$("camAlt").onclick = () => { const inp = camCtx && camCtx.inp; closeCam(); if(inp && inp.isConnected){ camSkip = true; inp.click(); } else { camFallback = true; navErr("Touche la case de la photo : l'appareil photo de la tablette va s'ouvrir."); } };
+
 function renumber(store, labels, extraLabel){ let n = 0; for(const p of store) if(!labels.includes(p.label)) p.label = extraLabel + " " + (++n); }
 const PH = {max: 1400, q: .72}, PAP = {max: 1900, q: .8};
 
@@ -3359,13 +3417,27 @@ function saveDraft(){
     if(!R.hidden && curRet){ curRet.sigR = SIG.sigRet.isEmpty() ? null : SIG.sigRet.get(); const c = Object.assign({}, curRet); delete c.dep; DB.kput("draftRet", c).catch(() => {}); }
   }, 300);
 }
+// où on en est : si la tablette recharge la page (appareil photo, mémoire pleine…), on y revient tout seul
+const SPOT = "location-camions-spot";
+function noteSpot(){
+  try{
+    const where = !F.hidden && cur ? {k: "dep", id: cur.id, attente: cur.status === "attente"} : !R.hidden && curRet ? {k: "ret", id: curRet.id} : null;
+    if(where){ where.t = Date.now(); where.locked = !!locked; localStorage.setItem(SPOT, JSON.stringify(where)); } else localStorage.removeItem(SPOT);
+  }catch(e){}
+}
+function readSpot(){ try{ const s = JSON.parse(localStorage.getItem(SPOT) || "null"); return s && Date.now() - s.t < 600000 ? s : null; }catch(e){ return null; } }
+async function resumeSpot(s){
+  if(s.k === "dep"){ const o = s.attente ? await DB.get("loc", s.id) : await DB.kget("draft"); if(o && o.id === s.id){ await openDep(o); return true; } }
+  if(s.k === "ret"){ const o = await DB.get("loc", s.id); if(o){ await openRet(s.id); return true; } }
+  return false;
+}
 // sauvegarde aussi quand la tablette se met en veille ou change d'appli
 document.addEventListener("visibilitychange", () => { if(document.hidden){ clearTimeout(draftT); draftT = null; saveDraftNow(); } });
-function saveDraftNow(){ readCurrent(); if(!F.hidden && cur){ cur.sig = SIG.sigDep.isEmpty() ? null : SIG.sigDep.get(); (cur.status === "attente" ? DB.put("loc", cur) : DB.kput("draft", cur)).catch(() => {}); } if(!R.hidden && curRet){ curRet.sigR = SIG.sigRet.isEmpty() ? null : SIG.sigRet.get(); const c = Object.assign({}, curRet); delete c.dep; DB.kput("draftRet", c).catch(() => {}); } }
+function saveDraftNow(){ noteSpot(); readCurrent(); if(!F.hidden && cur){ cur.sig = SIG.sigDep.isEmpty() ? null : SIG.sigDep.get(); (cur.status === "attente" ? DB.put("loc", cur) : DB.kput("draft", cur)).catch(() => {}); } if(!R.hidden && curRet){ curRet.sigR = SIG.sigRet.isEmpty() ? null : SIG.sigRet.get(); const c = Object.assign({}, curRet); delete c.dep; DB.kput("draftRet", c).catch(() => {}); } }
 
 /* ===== Accueil ===== */
 async function drawHome(){
-  show("home"); W = null;
+  show("home"); W = null; try{ localStorage.removeItem(SPOT); }catch(e){}
   $("noMail").hidden = !!pref.url;
   const d = await DB.kget("draft"), dr = await DB.kget("draftRet");
   $("draftWarn").hidden = !d && !dr;
@@ -3471,7 +3543,7 @@ function depEnter(i){
     locked = true;
     SIG.sigDep.size(); $("decharge").textContent = dechargeTxt(cur);
     const v = veh(cur.veh), f = FORMULES[cur.formule];
-    $("depRecap").innerHTML = [["Véhicule", `${v.nom} ${v.plaque}`, 1], ["Formule", `${f.nom} (${f.prix} € + 0,40 €/km)`, 1], ["Départ", fDT(fromLocal(cur.depart)), 1], ["Retour prévu", fDT(fromLocal(cur.retourPrevu)), 1],
+    $("depRecap").innerHTML = [["Véhicule", `${v.nom} ${v.plaque}`, 1], ["Formule", `${f.nom} (${f.prix} € + 0,50 €/km, carburant compris)`, 1], ["Départ", fDT(fromLocal(cur.depart)), 1], ["Retour prévu", fDT(fromLocal(cur.retourPrevu)), 1],
       ["Conducteur", nomClient(cur) + " · " + cur.tel, 0], ["E-mail", cur.email || "aucun (seul le magasin reçoit le contrat)", 0], ["Km / carburant", `${fKm(cur.km)} · ${CARBU[cur.carbu]}`, 3], ["Photos", `${cur.photos.length} du véhicule, ${cur.papiers.length} des papiers`, 4]]
       .map(([a, b, s]) => `<dt>${a}</dt><dd>${esc(b)}${s >= 3 ? `<button type="button" class="edit" data-go="${s}">modifier</button>` : ""}</dd>`).join("");
     $("depRecap").querySelectorAll("[data-go]").forEach(b => b.onclick = guard(() => W.go(+b.dataset.go)));
@@ -3575,7 +3647,7 @@ function prixRet(o, r){
   const lines = [], dep = fromLocal(o.depart), ret = fromLocal(r.retour), f = FORMULES[o.formule];
   const km = Math.max(0, (+r.km || 0) - o.km);
   lines.push([`Forfait ${f.nom}`, f.prix, o.basePayee ? "déjà payé" : ""]);
-  lines.push([`Kilomètres : ${fKm(km)} × 0,40 €`, km * PRIX_KM]);
+  lines.push([`Kilomètres : ${fKm(km)} × 0,50 € (carburant compris)`, km * PRIX_KM]);
   if(apres19(ret, dep)) lines.push(["Rendu après 19 h : ½ journée en plus", FORMULES.demi.prix]);
   for(const k of ["gilet", "triangle", "cric"]) if(o[k] && !r[k]) lines.push([`${k[0].toUpperCase() + k.slice(1)} manquant`, MANQUANT[k]]);
   if(o.sangle && !r.sangle) lines.push(["Sangle non rendue (caution gardée)", SANGLE]);
@@ -3593,7 +3665,7 @@ function retLive(){
   $("wKm").hidden = !(km != null && km < o.km); $("wKm").textContent = `Le compteur (${fKm(km || 0)}) est plus petit qu'au départ (${fKm(o.km)}) : vérifie.`;
   if(km != null && km - o.km > 500){ $("wKm").hidden = false; $("wKm").textContent = `${fKm(km - o.km)} parcourus : vérifie le compteur.`; }
   const c = curRet.carbu === "" || curRet.carbu == null ? null : +curRet.carbu;
-  $("wFuel").hidden = !(c != null && c < o.carbu); $("wFuel").textContent = `Moins de carburant qu'au départ (${CARBU[o.carbu]} → ${CARBU[c] || ""}).`;
+  $("wFuel").hidden = !(c != null && c < o.carbu); $("wFuel").textContent = `Moins de carburant qu'au départ (${CARBU[o.carbu]} → ${CARBU[c] || ""}) : rien à facturer, le carburant est compris dans le prix au km.`;
 }
 const RET_CHECKS = [
   () => { const e = [], r = curRet, o = r.dep;
@@ -3641,7 +3713,12 @@ function head(pdf, titre, sous){
   pdf.setFillColor(...JAUNE); pdf.rect(0, 30, 210, 1.6, "F"); pdf.setTextColor(27, 27, 27);
   return 40;
 }
-function foot(pdf, o){
+function foot(pdf, o, kind, r){
+  // chiffres de la location, SANS nom ni coordonnées, lus par la page « Suivi location » sur l'ordi du magasin
+  const d = {v: 1, kind, id: o.id, veh: o.veh, formule: o.formule, depart: o.depart, kmDep: o.km, basePayee: !!o.basePayee};
+  if(r){ const p = prixRet(o, r); Object.assign(d, {retour: r.retour, kmRet: +r.km, km: p.km, total: p.total, lignes: p.lines.map(l => [l[0], l[1]])}); }
+  pdf.setProperties({title: T(`Location ${o.id}`), subject: "Location camions Brico Cash Fameck", author: "Brico Cash Fameck", creator: "Location camions (tablette)",
+    keywords: "BRICOLOC1 " + btoa(unescape(encodeURIComponent(JSON.stringify(d))))});
   const n = pdf.getNumberOfPages();
   for(let i = 1; i <= n; i++){ pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(...GRIS);
     pdf.text(T(`Location n° ${o.id} · ${veh(o.veh).nom} ${veh(o.veh).plaque} · ${nomClient(o)}`), 12, 290); pdf.text(`${i} / ${n}`, 198, 290, {align: "right"}); }
@@ -3702,7 +3779,7 @@ function photos(pdf, y, arr, titre, cols){
   });
   return y + h + ch + gap + 2;
 }
-function vehRows(o){ const v = veh(o.veh), f = FORMULES[o.formule]; return [["Véhicule", `${v.nom} ${v.plaque}`], ["Formule", `${f.nom} : ${f.prix} € + 0,40 €/km`], ["Départ", fDT(fromLocal(o.depart))], ["Retour prévu", fDT(fromLocal(o.retourPrevu))]]; }
+function vehRows(o){ const v = veh(o.veh), f = FORMULES[o.formule]; return [["Véhicule", `${v.nom} ${v.plaque}`], ["Formule", `${f.nom} : ${f.prix} € + 0,50 €/km, carburant compris`], ["Départ", fDT(fromLocal(o.depart))], ["Retour prévu", fDT(fromLocal(o.retourPrevu))]]; }
 function pdfDepart(o){
   const pdf = doc(); let y = head(pdf, "CONTRAT DE LOCATION · ÉTAT DE DÉPART", `Location n° ${o.id} · vendeur : ${o.vendeur}`);
   y = section(pdf, y, "Véhicule"); y = kv(pdf, y, vehRows(o));
@@ -3724,7 +3801,7 @@ function pdfDepart(o){
   pdf.addPage(); y = 16;
   pdf.setFont("helvetica", "bold"); pdf.setFontSize(12); pdf.setTextColor(...BLEU); pdf.text(T("CONDITIONS GÉNÉRALES DE LOCATION COURTE DURÉE"), 105, y, {align: "center"}); pdf.setTextColor(27, 27, 27); y += 7;
   for(const [t, x] of CGV){ if(t){ if(y > 268){ pdf.addPage(); y = 16; } y = para(pdf, y + 1, t, 9, true); } y = para(pdf, y, x, 7.8); }
-  foot(pdf, o); return pdf;
+  foot(pdf, o, "dep"); return pdf;
 }
 function pdfRetour(o, r){
   const p = prixRet(o, r), pdf = doc();
@@ -3756,7 +3833,7 @@ function pdfRetour(o, r){
   y = signature(pdf, y + 3, r.sigR, "Signature du locataire au retour", fDate(fromLocal(r.retour)));
   pdf.addPage(); y = photos(pdf, 16, r.retPhotos, "Photos du véhicule au retour");
   photos(pdf, y + 4, o.photos, "Pour comparer : photos au départ", 3);
-  foot(pdf, o); return pdf;
+  foot(pdf, o, "ret", r); return pdf;
 }
 function pdfPapiers(o, arr){
   const pdf = doc();
@@ -3774,7 +3851,7 @@ function pdfPapiers(o, arr){
     for(let k = 0; k < 4; k++){ const cx = ix + iw / 2, cy = iy + ih * (k + .5) / 4; pdf.text(wm, cx - tw / 2 * ca, cy + tw / 2 * sa, {angle: 18}); }
     pdf.restoreGraphicsState(); pdf.setFont("helvetica", "normal"); pdf.setTextColor(27, 27, 27);
   });
-  foot(pdf, o); return pdf;
+  foot(pdf, o, "pap"); return pdf;
 }
 const slug = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const fileName = (kind, o) => `location-${kind === "dep" ? "depart" : "retour"}-${veh(o.veh).plaque}-${slug(o.nom)}-${o.id}.pdf`;
@@ -3944,7 +4021,13 @@ let lastTouch = Date.now();
 setInterval(() => { if(!locked && $("pin").hidden && Date.now() - lastTouch > 600000){ locked = true; askPin({must: true}); } }, 30000);
 function guard(fn){ return async (...a) => { if(locked && !(await askPin({why: "Le client a la tablette : le vendeur tape son code pour continuer."}))) return; return fn(...a); }; }
 
-(async () => { await askPin({must: true}); await drawHome(); flushOutbox(); })();
+(async () => {
+  // page rechargée en pleine saisie il y a moins de 10 min, sans que le client ait la tablette : pas de code, on reprend où on en était
+  const s = readSpot();
+  if(!(s && !s.locked && pref.pin)) await askPin({must: true}); else lastTouch = s.t;
+  if(!(s && await resumeSpot(s).catch(() => false))) await drawHome();
+  flushOutbox();
+})();
 </script>
 </body>
 </html>

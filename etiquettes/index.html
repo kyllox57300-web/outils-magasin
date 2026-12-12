@@ -83,6 +83,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .ph img{width:100%;height:100%;object-fit:contain;background:#fff}
 .flds{display:grid;grid-template-columns:minmax(0,1fr) 52px 90px;gap:6px}
 .flds .nm{grid-column:1/3}
+.side .num{font-weight:700}
 .flds .arrow{padding:6px 2px;text-align:center;font-weight:700}
 .flds input,.flds select{font-size:.84rem;padding:6px 8px}
 .flds .dup{font:inherit;font-size:.78rem;font-weight:600;color:var(--bleu);background:#fff;border:1px solid var(--bleu);border-radius:6px;cursor:pointer;padding:4px 6px;white-space:nowrap}
@@ -116,6 +117,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .page{width:var(--pw,210mm);height:var(--ph,297mm);background:#fff;transform-origin:top left;padding:var(--my) var(--mx);display:grid;
   grid-template-columns:repeat(var(--cols),var(--lw));grid-auto-rows:var(--lh);gap:var(--gap);justify-content:center;align-content:start}
 .lab{width:var(--lw);height:var(--lh);background:var(--bleu-e);border-radius:1.6mm;padding:1.4mm;outline:.2mm dashed #b5bec8;outline-offset:var(--cut)}
+/* Numéro d'expo en bas à droite (facultatif) : pastille blanche, chiffre au bleu de l'étiquette */
+.lab.hasnum .lab-in{position:relative}
+.lab .no{position:absolute;right:.6mm;bottom:.6mm;min-width:calc(var(--lh) * .2);height:calc(var(--lh) * .2);padding:0 .8mm;background:#fff;color:var(--bleu-e);border-radius:.8mm;font-family:"Archivo",Arial,sans-serif;font-weight:800;font-size:calc(var(--lh) * .15);line-height:calc(var(--lh) * .2);text-align:center;white-space:nowrap;z-index:2}
+.lab.hasnum:not(.nobig) .big{padding-left:calc(var(--lh) * .2 + 1mm);padding-right:calc(var(--lh) * .2 + 1mm)}
+.lab.hasnum.nobig .nm{padding-right:calc(var(--lh) * .2 + 1mm);padding-left:calc(var(--lh) * .2 + 1mm)}
 /* Flèche vers le bac : bande jaune sur le côté gauche, flèche bleue, à l'intérieur du cadre blanc */
 .lab.arw .lab-in{position:relative;padding-left:calc(var(--lh) * .3 + 1.6mm)}
 .lab .ar{position:absolute;top:0;bottom:0;left:0;width:calc(var(--lh) * .3);background:var(--jaune);border-radius:.6mm 0 0 .6mm;padding:1.6mm 1mm;display:flex;align-items:center;justify-content:center}
@@ -612,6 +618,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <button type="button" class="btn ghost" id="add">+ Ajouter une étiquette</button>
       <ul class="rows" id="rows"></ul>
       <div class="status"><b>Flèche :</b> le petit menu <b>— ⬆ ⬇</b> de chaque ligne ajoute une flèche vers le bac du haut ou du bas (— = pas de flèche).</div>
+      <div class="status"><b>Numéro :</b> la case <b>n° expo</b> (à droite de chaque ligne, sous le nombre d'exemplaires) écrit un numéro en bas à droite de l'étiquette (ex. le numéro de l'expo). Case vide = pas de numéro.</div>
       <div class="status"><b>Image :</b> un <b>pictogramme</b> est choisi tout seul d'après le nom (tu peux le changer dans la liste). Pour une vraie photo : clique sur 🔍 pour chercher l'image, fais un clic droit sur l'image → <b>Copier l'image</b>, reviens ici et fais <b>Ctrl+V</b>. Tu peux aussi cliquer sur le carré de gauche ou y glisser une image.</div>
       <label class="check" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="siteFirst" checked> 🔍 cherche sur bricocash.fr (fiche du produit par le code EAN)</label>
       <details class="info" id="info">
@@ -688,6 +695,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     </div>
     <div class="side">
       <input type="text" class="qty" inputmode="numeric" value="1" aria-label="Nombre d'exemplaires"><small>exempl.</small>
+      <input type="text" class="num" placeholder="N°" maxlength="4" aria-label="Numéro en bas à droite" title="Numéro écrit en bas à droite de l'étiquette (ex. numéro de l'expo). Laisse vide pour ne rien mettre."><small>n° expo</small>
       <button type="button" class="find" title="Chercher une image sur Internet (par le code EAN quand il est connu)" aria-label="Chercher une image">🔍</button>
       <button type="button" class="ean" title="Copier le code EAN" hidden></button>
       <button type="button" class="del" aria-label="Retirer">✕</button>
@@ -747,6 +755,8 @@ function drawRows(){
     });
     const ar = li.querySelector(".arrow"); ar.value = it.arrow || "";
     ar.addEventListener("change", () => { it.arrow = ar.value; paint(); });
+    const nu = li.querySelector(".num"); nu.value = it.num || "";
+    nu.addEventListener("input", () => { it.num = nu.value.trim(); paint(); });
     li.querySelector(".big").addEventListener("input", e => { it.big = e.target.value; paint(); });
     li.querySelector(".qty").addEventListener("input", e => { it.qty = Math.min(Math.max(parseInt(e.target.value) || 1, 1), 99); paint(); });
     // Dupliquer : copie juste en dessous (photo, pictogramme, nom…), prête à modifier sans toucher l'original
@@ -819,8 +829,9 @@ function paint(){
     Object.entries({"--pw": PW + "mm", "--ph": PH + "mm", "--cols": S.cols, "--lw": lw + "mm", "--lh": lh + "mm", "--gap": S.gap + "mm", "--mx": mx + "mm", "--my": my + "mm", "--nfs": S.nfs * +$("fn").value + "mm", "--bfs": S.bfs * +$("fb").value + "mm", "--imgw": S.imgw + "mm", "--logow": S.logow + "mm", "--tgap": (S.nfs * .5) + "mm", "--cut": (S.gap / 2) + "mm"}).forEach(([k, v]) => page.style.setProperty(k, v));
     all.slice(p, p + perPage).forEach(it => {
       const pos = $("logopos").value, withLogo = pos !== "none";
-      const l = document.createElement("div"); l.className = "lab" + (it.img || it.icon ? "" : " noimg") + (withLogo ? " logo" : "") + (it.arrow ? " arw" : "") + (pos === "top" ? " top" : "") + ((it.big || "").trim() ? "" : " nobig");
-      l.innerHTML = `<div class="lab-in"><div class="img"></div><div class="txt"><div class="nm"></div><div class="big"></div></div>${withLogo ? '<div class="lg"><img alt="Brico Cash"></div>' : ""}${it.arrow ? `<div class="ar">${arrowSvg(it.arrow)}</div>` : ""}</div>`;
+      const l = document.createElement("div"); l.className = "lab" + (it.img || it.icon ? "" : " noimg") + (withLogo ? " logo" : "") + (it.arrow ? " arw" : "") + (pos === "top" ? " top" : "") + ((it.big || "").trim() ? "" : " nobig") + (it.num ? " hasnum" : "");
+      l.innerHTML = `<div class="lab-in"><div class="img"></div><div class="txt"><div class="nm"></div><div class="big"></div></div>${withLogo ? '<div class="lg"><img alt="Brico Cash"></div>' : ""}${it.arrow ? `<div class="ar">${arrowSvg(it.arrow)}</div>` : ""}${it.num ? '<div class="no"></div>' : ""}</div>`;
+      if(it.num) l.querySelector(".no").textContent = it.num;
       if(withLogo) l.querySelector(".lg img").src = LOGO;
       if(it.img){ const im = document.createElement("img"); im.src = it.img; im.alt = ""; l.querySelector(".img").appendChild(im); }
       else if(it.icon) l.querySelector(".img").innerHTML = iconSvg(it.icon, "#0078bf");
@@ -837,13 +848,17 @@ function shrink(l){
   const top = l.classList.contains("top"), t = top ? l.querySelector(".lab-in") : l.querySelector(".txt");
   const big = l.querySelector(".big"), nm = l.querySelector(".nm"), ref = top ? big : t;
   ["--k", "--kn", "--kb"].forEach(v => l.style.setProperty(v, 1)); l.classList.add("measuring");
+  // Avec un numéro, le texte en gros garde une marge de chaque côté (place de la pastille) : scrollWidth ne la compte pas,
+  // on mesure donc la largeur du texte lui-même (planche affichée réduite : on divise par l'échelle) et on ajoute les marges
+  const cs = getComputedStyle(big), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, sc = l.getBoundingClientRect().width / l.offsetWidth || 1;
+  const bw = () => { if(!pr) return big.scrollWidth; const r = document.createRange(); r.selectNodeContents(big); return pl + r.getBoundingClientRect().width / sc + pr; };
   // 1) le texte en gros tient sur une ligne : s'il est long, on réduit seulement lui
-  if(big.textContent.trim() && big.scrollWidth > ref.clientWidth + 0.5) l.style.setProperty("--kb", Math.max(0.2, ref.clientWidth / big.scrollWidth * 0.97).toFixed(3));
+  if(big.textContent.trim() && bw() > ref.clientWidth + 0.5) l.style.setProperty("--kb", Math.max(0.2, ref.clientWidth / bw() * 0.97).toFixed(3));
   // 2) le mot le plus long du nom tient en largeur (sinon il serait coupé en deux)
   if(nm.scrollWidth > nm.clientWidth + 0.5) l.style.setProperty("--kn", Math.max(0.3, nm.clientWidth / nm.scrollWidth * 0.97).toFixed(3));
   // 3) le tout tient en hauteur
   let k = 1;
-  for(let i = 0; i < 30 && (t.scrollHeight > t.clientHeight + 0.5 || big.scrollWidth > ref.clientWidth + 0.5) && k > 0.35; i++){ k -= 0.05; l.style.setProperty("--k", k.toFixed(2)); }
+  for(let i = 0; i < 30 && (t.scrollHeight > t.clientHeight + 0.5 || bw() > ref.clientWidth + 0.5) && k > 0.35; i++){ k -= 0.05; l.style.setProperty("--k", k.toFixed(2)); }
   l.classList.remove("measuring");
 }
 function fit(){

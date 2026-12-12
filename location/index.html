@@ -579,7 +579,7 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
       <div class="list" id="outList"></div>
     </div>
     <p class="hint" style="text-align:center"><a href="../" style="color:var(--bleu)">← Tous les outils du magasin</a></p>
-    <p class="hint" style="text-align:center;font-size:.8rem;margin-top:0">Version du 12/12 · n° 3</p>
+    <p class="hint" style="text-align:center;font-size:.8rem;margin-top:0">Version du 12/12 · n° 4</p>
   </section>
 
   <!-- ===== Départ (étapes) ===== -->
@@ -716,6 +716,13 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
       <div class="sig" id="sigRetBox"><canvas id="sigRet"></canvas><div class="r"><span class="hint">Le client signe l'état de retour</span><button type="button" class="btn ghost small" data-clear="sigRet">Effacer</button></div></div>
       <label>Vendeur <small>(ton prénom)</small><input type="text" name="vendeur" maxlength="40"></label>
       <div class="chips" data-chips="ret"></div>
+    </section>
+
+    <section class="card" data-step="Paiement en caisse">
+      <div class="warn" id="tkReste" style="font-size:1.25rem;font-weight:800;text-align:center"></div>
+      <p class="hint" style="margin:0">Encaisse le client, puis prends en photo le <b>ticket de caisse</b> : il part dans l'e-mail, au client et au magasin.</p>
+      <div class="slots" id="tkSlots"></div>
+      <label class="chk" id="tkNoneRow"><input type="checkbox" name="tkNone">Rien à payer : pas de ticket</label>
     </section>
   </form>
 
@@ -3274,7 +3281,7 @@ $("camClose").onclick = closeCam;
 $("camAlt").onclick = () => { const inp = camCtx && camCtx.inp; closeCam(); if(inp && inp.isConnected){ camSkip = true; inp.click(); } else { camFallback = true; navErr("Touche la case de la photo : l'appareil photo de la tablette va s'ouvrir."); } };
 
 function renumber(store, labels, extraLabel){ let n = 0; for(const p of store) if(!labels.includes(p.label)) p.label = extraLabel + " " + (++n); }
-const PH = {max: 1400, q: .72}, PAP = {max: 1900, q: .8};
+const PH = {max: 1400, q: .72}, PAP = {max: 1900, q: .8}, TK = {max: 1900, q: .8};
 
 /* ===== Signature au doigt ===== */
 function sigPad(cv){
@@ -3645,6 +3652,12 @@ function retEnter(i){
   if(!curRet) return; curRet.step = i; saveDraft();
   if(i === 1) drawSlots($("retSlots"), curRet.retPhotos, veh(curRet.dep.veh).photos, "Dommage", PH);
   if(i === 2){ locked = true; SIG.sigRet.size(); retLive(); }
+  if(i === 3){
+    // le client a signé : la tablette repasse à l'équipe (code) pour l'encaissement
+    if(locked) askPin({why: "Le client a signé : tape le code vendeur pour passer au paiement."}).then(ok => { if(!ok && W) W.go(2); });
+    curRet.ticket = curRet.ticket || []; retLive();
+    drawSlots($("tkSlots"), curRet.ticket, ["Ticket de caisse"], null, TK);
+  }
 }
 function prixRet(o, r){
   const lines = [], dep = fromLocal(o.depart), ret = fromLocal(r.retour), f = FORMULES[o.formule];
@@ -3660,6 +3673,8 @@ function prixRet(o, r){
 }
 function retLive(){
   readForm(R, curRet); const o = curRet.dep, p = prixRet(o, curRet);
+  $("tkReste").textContent = p.reste > 0 ? `À encaisser : ${fEur(p.reste)}` : "Rien à encaisser";
+  $("tkNoneRow").hidden = p.reste > 0;
   $("prixTab").innerHTML = p.lines.map(([t, v, n]) => `<tr><td>${esc(t)}${n ? ` <small class="hint">(${n})</small>` : ""}</td><td>${fEur(v)}</td></tr>`).join("")
     + `<tr><td><b>Total de la location</b></td><td>${fEur(p.total)}</td></tr>`
     + (p.deja ? `<tr><td>Déjà payé à la réservation</td><td>− ${fEur(p.deja)}</td></tr>` : "")
@@ -3681,7 +3696,8 @@ const RET_CHECKS = [
   () => { const e = [];
     if(SIG.sigRet.isEmpty()) e.push(["la signature du client", "sigRetBox"]);
     if(!curRet.vendeur) e.push(["ton prénom", "vendeur"]);
-    return e; }
+    return e; },
+  () => (curRet.ticket || []).length || (curRet.tkNone && prixRet(curRet.dep, curRet).reste <= 0) ? [] : [["la photo du ticket de caisse", "tkSlots"]]
 ];
 R.addEventListener("input", () => { retLive(); saveDraft(); });
 R.addEventListener("change", () => { retLive(); saveDraft(); });
@@ -3834,6 +3850,11 @@ function pdfRetour(o, r){
   if(r.remarque) y = para(pdf, y, "Remarque : " + r.remarque, 9);
   y = para(pdf, y + 1, "Le locataire reconnaît avoir rendu le véhicule dans l'état décrit ci-dessus.", 8.6, true);
   y = signature(pdf, y + 3, r.sigR, "Signature du locataire au retour", fDate(fromLocal(r.retour)));
+  for(const t of r.ticket || []){
+    pdf.addPage(); pdf.setFont("helvetica", "bold"); pdf.setFontSize(13); pdf.setTextColor(...BLEU); pdf.text(T("TICKET DE CAISSE"), 105, 16, {align: "center"});
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(...GRIS); pdf.text(T(`Location n° ${o.id} · payé au retour : ${fEur(p.reste)}`), 105, 21.5, {align: "center"}); pdf.setTextColor(27, 27, 27);
+    const sc = Math.min(186 / t.w, 258 / t.h); pdf.addImage(t.d, "JPEG", 105 - t.w * sc / 2, 26, t.w * sc, t.h * sc);
+  }
   pdf.addPage(); y = photos(pdf, 16, r.retPhotos, "Photos du véhicule au retour");
   photos(pdf, y + 4, o.photos, "Pour comparer : photos au départ", 3);
   foot(pdf, o, "ret", r); return pdf;
@@ -3864,7 +3885,7 @@ let lastPdf = null, flushing = false;
 async function queueMail(kind, o, pdf, pap, r){
   const v = veh(o.veh), quand = kind === "dep" ? fDT(fromLocal(o.depart)) : fDT(fromLocal(r.retour));
   const sujet = `Location ${v.nom} ${v.plaque} · ${kind === "dep" ? "départ" : "retour"} du ${quand} · ${nomClient(o)}`;
-  let texte = `Bonjour ${nomClient(o)},\n\nVous trouverez ci-joint ${kind === "dep" ? "votre contrat de location signé (état de départ, décharge et conditions générales)" : "l'état de retour de votre location, avec son prix"} : ${v.nom} ${v.plaque}.\n`;
+  let texte = `Bonjour ${nomClient(o)},\n\nVous trouverez ci-joint ${kind === "dep" ? "votre contrat de location signé (état de départ, décharge et conditions générales)" : "l'état de retour de votre location, avec son prix" + ((r && r.ticket && r.ticket.length) ? " et la photo du ticket de caisse" : "")} : ${v.nom} ${v.plaque}.\n`;
   if(kind === "dep") texte += `Retour prévu le ${fDT(fromLocal(o.retourPrevu))}, à l'accueil du magasin, avant 19 h.\n`;
   else { const p = prixRet(o, r); texte += `Total de la location : ${fEur(p.total)}${p.deja ? ` (dont ${fEur(p.deja)} déjà payés à la réservation)` : ""}.\n`; }
   texte += `\nMerci de votre confiance,\nBrico Cash Fameck · ${LOUEUR.adr} · ${LOUEUR.tel}`;

@@ -579,6 +579,7 @@ ol.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;fon
       <div class="list" id="outList"></div>
     </div>
     <p class="hint" style="text-align:center"><a href="../" style="color:var(--bleu)">← Tous les outils du magasin</a></p>
+    <p class="hint" style="text-align:center;font-size:.8rem;margin-top:0">Version du 12/12 · n° 3</p>
   </section>
 
   <!-- ===== Départ (étapes) ===== -->
@@ -3246,18 +3247,20 @@ function closeCam(){
   if(camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null;
   $("camVid").srcObject = null; $("cam").hidden = true; camCtx = null;
 }
-async function grab(){
-  const v = $("camVid"), track = camStream.getVideoTracks()[0];
-  if(window.ImageCapture){ try{ const b = await new ImageCapture(track).takePhoto(); if(b && b.size) return b; }catch(e){} }
-  const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
-  return await new Promise(r => c.toBlob(r, "image/jpeg", .92));
+// image de la vidéo, déjà à la bonne taille : pas de photo pleine résolution à décoder (trop lourd pour la mémoire de la tablette)
+function grab(opts){
+  const v = $("camVid"), w = v.videoWidth, h = v.videoHeight, s = Math.min(1, opts.max / Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(v, 0, 0, c.width, c.height);
+  const d = c.toDataURL("image/jpeg", opts.q); c.width = c.height = 0;
+  return {d, w: Math.round(w * s), h: Math.round(h * s)};
 }
 $("camShot").onclick = async () => {
   const ctx = camCtx; if(!camStream || !ctx || !$("camVid").videoWidth) return;
   const btn = $("camShot"); btn.disabled = true;
   $("camFlash").classList.add("on"); setTimeout(() => $("camFlash").classList.remove("on"), 60);
   try{
-    const p = await shrink(await grab(), ctx.opts.max, ctx.opts.q); p.label = ctx.label;
+    const p = grab(ctx.opts); p.label = ctx.label;
     const old = ctx.store.findIndex(x => x.label === ctx.label); if(old >= 0) ctx.store.splice(old, 1);
     ctx.store.push(p); drawSlots(ctx.box, ctx.store, ctx.labels, ctx.extraLabel, ctx.opts); saveDraft();
     // case suivante sans fermer la caméra

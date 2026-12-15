@@ -96,9 +96,9 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
 
   <section class="card" id="caisseCard">
     <h2>2. Les ventes en caisse (fichier Excel de Mercalys)</h2>
-    <p class="hint">La statistique « Entrées / Sorties » par article et par mois, codes 901 (heure), 902 (km) et 903 (½ journée). La page lit seulement le libellé, le mois, la quantité et la valeur de vente : <b>jamais le prix d'achat ni la marge</b>. Pour les mois du fichier, ce sont ces ventes qui comptent comme recettes. Pour les autres mois, ce sont les contrats de la tablette.</p>
+    <p class="hint">La statistique « Entrées / Sorties » par article et par mois, codes 901 (heure), 902 (km) et 903 (½ journée). La page lit seulement le libellé, le mois, la quantité et la valeur de vente : <b>jamais le prix d'achat ni la marge</b>. Tu peux en choisir plusieurs d'un coup (une année par fichier par exemple). Pour les mois du fichier, ce sont ces ventes qui comptent comme recettes. Pour les autres mois, ce sont les contrats de la tablette.</p>
     <div class="row">
-      <label class="btn" style="flex-direction:row;color:#fff;font-size:1rem">📊 Importer le fichier des ventes<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label>
+      <label class="btn" style="flex-direction:row;color:#fff;font-size:1rem">📊 Importer le ou les fichiers des ventes<input type="file" id="xl" accept=".xlsx,.xls,.csv" multiple hidden></label>
       <button type="button" class="btn ghost small" id="xlDel" hidden>Retirer les ventes de caisse</button>
     </div>
     <p class="status" id="xlStatus"></p>
@@ -114,6 +114,14 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
   <section class="card">
     <h2>Mois par mois</h2>
     <div class="scroll"><table id="tMois"></table></div>
+  </section>
+
+  <section class="card" id="cmpCard" hidden>
+    <h2>Comparer les années</h2>
+    <p class="hint" style="margin-top:0">Même calcul que plus haut, année par année : ventes de caisse pour les mois importés, sinon les contrats de la tablette. L'évolution compare avec l'année d'avant sur les mêmes mois seulement (si une année n'a que 6 mois, on compare ces 6 mois-là).</p>
+    <div class="scroll"><table id="tCmp"></table></div>
+    <h3 style="margin:16px 0 6px;font-size:1rem;color:var(--bleu-f)">Recettes mois par mois</h3>
+    <div class="scroll"><table id="tCmpM"></table></div>
   </section>
 
   <section class="card" id="cxCard" hidden>
@@ -361,10 +369,11 @@ function parseVentes(wb){
   return [...months.values()];
 }
 $("xl").onchange = async () => {
-  const f = $("xl").files[0]; $("xl").value = ""; if(!f) return;
-  const st = $("xlStatus"); st.className = "status"; st.textContent = "Lecture du fichier…";
+  const files = [...$("xl").files]; $("xl").value = ""; if(!files.length) return;
+  const st = $("xlStatus"); st.className = "status"; st.textContent = files.length > 1 ? `Lecture des ${files.length} fichiers…` : "Lecture du fichier…";
   try{
-    const list = parseVentes(XLSX.read(await f.arrayBuffer(), {type: "array"}));
+    const list = [];
+    for(const f of files){ const l = parseVentes(XLSX.read(await f.arrayBuffer(), {type: "array"})); if(!l.length && files.length > 1) throw new Error(`« ${f.name} » : je ne trouve pas les colonnes Libellé, Année/Mois, Quantité et Valeur prix vente`); list.push(...l); }
     if(!list.length) throw new Error("je ne trouve pas les colonnes Libellé, Année/Mois, Quantité et Valeur prix vente");
     for(const o of list){ o.imported = Date.now(); await DB.put("caisse", o); }
     list.sort((a, b) => a.ym.localeCompare(b.ym));
@@ -459,6 +468,34 @@ async function draw(y){
   const sure = b => { if(b.dataset.sure === "1") return true; b.dataset.sure = "1"; b.textContent = "Sûr ? ✕"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "✕"; }, 3000); return false; };
   $("tFrais").querySelectorAll(".x").forEach(b => b.onclick = async () => { if(!sure(b)) return; await DB.del("frais", b.dataset.id); draw(); });
   $("tLocs").querySelectorAll(".x").forEach(b => b.onclick = async () => { if(!sure(b)) return; await ignore([b.dataset.loc]); await DB.del("locs", b.dataset.loc); draw(); });
+  drawCompare(rendues, frais, caisseAll);
+}
+
+/* ===== Comparaison des années ===== */
+function yearStats(y, rendues, frais, caisseAll){
+  const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+  const CX = new Map(caisseAll.filter(c => +c.ym.slice(0, 4) === y).map(c => [+c.ym.slice(5), c]));
+  const L = rendues.filter(r => +r.retour.slice(0, 4) === y), Fr = frais.filter(f => +f.date.slice(0, 4) === y);
+  const M = Array.from({length: 12}, (_, k) => { const i = k + 1, c = CX.get(i), l = L.filter(r => +r.retour.slice(5, 7) === i);
+    return c ? {h: c.heure.q, d: c.demi.q, n: c.heure.q + c.demi.q, km: c.km.q, rec: c.total, has: true}
+             : {h: l.filter(r => r.formule === "h1").length, d: l.filter(r => r.formule === "demi").length, n: l.length, km: sum(l, r => r.km), rec: sum(l, r => r.total), has: l.length > 0}; });
+  const ess = sum(Fr.filter(f => f.type === "essence"), f => f.montant), aut = sum(Fr.filter(f => f.type !== "essence"), f => f.montant);
+  const rec = sum(M, m => m.rec);
+  return {y, M, h: sum(M, m => m.h), d: sum(M, m => m.d), n: sum(M, m => m.n), km: sum(M, m => m.km), rec, ess, aut, reste: rec - ess - aut, mois: M.filter(m => m.has).length, any: M.some(m => m.has) || Fr.length > 0};
+}
+function drawCompare(rendues, frais, caisseAll){
+  const ys = new Set(); rendues.forEach(r => ys.add(+r.retour.slice(0, 4))); frais.forEach(f => ys.add(+f.date.slice(0, 4))); caisseAll.forEach(c => ys.add(+c.ym.slice(0, 4)));
+  const S = [...ys].filter(Boolean).sort((a, b) => a - b).map(y => yearStats(y, rendues, frais, caisseAll)).filter(x => x.any);
+  $("cmpCard").hidden = S.length < 2; if(S.length < 2) return;
+  const evo = (a, b) => { if(!b) return ""; const p = (a - b) / b * 100; return `<small style="color:${p >= 0 ? "var(--vert)" : "var(--rouge)"};font-weight:700">${p >= 0 ? "+" : "−"} ${Math.abs(p).toFixed(0)} %</small>`; };
+  const best = Math.max(...S.map(x => x.rec));
+  $("tCmp").innerHTML = `<tr><th>Année</th><th>Mois connus</th><th>Heures</th><th>½ journées</th><th>Km</th><th>Recettes</th><th>Évolution</th><th>Essence</th><th>Entretien et autres</th><th>Reste</th></tr>`
+    + S.map((x, i) => `<tr${x.y === year ? ' style="background:#fff8e6"' : ""}><td><b>${x.y}</b></td><td>${x.mois} / 12</td><td>${x.h}</td><td>${x.d}</td><td>${kmF(x.km)}</td><td>${x.rec === best ? "<b>" + eur(x.rec) + "</b> 🏆" : eur(x.rec)}</td><td>${i ? (() => { const p = S[i - 1], k = x.M.map((m, j) => m.has && p.M[j].has); const a = x.M.reduce((t, m, j) => t + (k[j] ? m.rec : 0), 0), b = p.M.reduce((t, m, j) => t + (k[j] ? m.rec : 0), 0), n = k.filter(Boolean).length;
+      return n ? evo(a, b) + (n < 12 ? ` <small class="hint">(sur ${n} mois)</small>` : "") : ""; })() : ""}</td><td>${eur(x.ess)}</td><td>${eur(x.aut)}</td><td class="${x.reste < 0 ? "neg" : ""}">${eur(x.reste)}</td></tr>`).join("");
+  $("tCmpM").innerHTML = `<tr><th>Mois</th>${S.map(x => `<th>${x.y}</th>`).join("")}</tr>`
+    + MOIS.map((t, k) => { const v = S.map(x => x.M[k]), top = Math.max(...v.map(m => m.rec));
+      return `<tr><td>${t}</td>${v.map((m, i) => `<td>${m.has ? (m.rec === top && top > 0 && S.length > 1 ? "<b>" + eur(m.rec) + "</b>" : eur(m.rec)) + (i && v[i - 1].has && m.has ? " " + evo(m.rec, v[i - 1].rec) : "") : `<span style="color:#a0aab4">-</span>`}</td>`).join("")}</tr>`; }).join("")
+    + `<tr class="tot"><td>Total</td>${S.map(x => `<td>${eur(x.rec)}</td>`).join("")}</tr>`;
 }
 
 /* ===== Export et sauvegarde ===== */

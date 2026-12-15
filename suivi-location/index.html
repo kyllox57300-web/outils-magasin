@@ -130,6 +130,9 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
       <button type="button" class="btn ghost" id="saveBtn">💾 Sauvegarder les chiffres</button>
       <label class="btn ghost" style="flex-direction:row;color:var(--bleu);font-size:1rem">📂 Remettre une sauvegarde<input type="file" id="restore" accept=".json,application/json" hidden></label>
     </div>
+    <h2 style="margin-top:18px">Effacer les essais</h2>
+    <p class="hint">Pour une location ou une dépense en trop : touche le ✕ au bout de sa ligne, puis encore une fois pour confirmer. Pour repartir de zéro après les essais : ce bouton efface toutes les locations et toutes les dépenses notées ici. Les PDF du dossier ne sont pas touchés, et les locations effacées ne reviennent pas.</p>
+    <div class="row"><button type="button" class="btn danger" id="wipeBtn">🗑️ Tout effacer et repartir de zéro</button></div>
     <p class="status" id="saveStatus"></p>
   </section>
   <footer>Brico Cash Fameck · suivi de la location de camions · la page lit les PDF sur cet ordi et ne peut rien envoyer sur Internet</footer>
@@ -184,7 +187,10 @@ function clean(d){
   if(d.kind === "ret"){ Object.assign(r, {retour: String(d.retour || ""), km: +d.km || 0, total: +d.total || 0, lignes: (d.lignes || []).map(l => [String(l[0]), +l[1] || 0])}); }
   return r;
 }
+async function ignored(){ return new Set((await DB.kget("ignore")) || []); }
+async function ignore(ids){ const s = await ignored(); ids.forEach(i => s.add(i)); await DB.kput("ignore", [...s]); }
 async function addRecord(d){
+  if((await ignored()).has(String(d.id))) return false; // location effacée à la main (essai) : on ne la reprend pas
   const old = await DB.get("locs", d.id), r = clean(d);
   if(old && old.retour && !r.retour) return false;
   await DB.put("locs", Object.assign({}, old || {}, r)); return true;
@@ -324,16 +330,15 @@ async function draw(y){
     + (Fr.some(f => !f.veh) ? line("Dépenses pour les deux", [], Fr.filter(f => !f.veh)) : "") + line("Total", L, Fr, "tot");
   // dernières locations (sans nom)
   const der = L.slice().sort((a, b) => b.retour.localeCompare(a.retour)).slice(0, 60);
-  $("tLocs").innerHTML = der.length ? `<tr><th>Rendu le</th><th class="l">Camion</th><th class="l">Formule</th><th>Km</th><th>Total</th></tr>` + der.map(r => `<tr title="${esc((r.lignes || []).map(l => l[0] + " : " + eur(l[1])).join("\n"))}"><td>${fD(fromLocal(r.retour))}</td><td class="l">${esc(VEH[r.veh] || r.veh)}</td><td class="l">${esc(FORMULE[r.formule] || r.formule)}</td><td>${kmF(r.km)}</td><td>${eur(r.total)}</td></tr>`).join("")
+  $("tLocs").innerHTML = der.length ? `<tr><th>Rendu le</th><th class="l">Camion</th><th class="l">Formule</th><th>Km</th><th>Total</th><th></th></tr>` + der.map(r => `<tr title="${esc((r.lignes || []).map(l => l[0] + " : " + eur(l[1])).join("\n"))}"><td>${fD(fromLocal(r.retour))}</td><td class="l">${esc(VEH[r.veh] || r.veh)}</td><td class="l">${esc(FORMULE[r.formule] || r.formule)}</td><td>${kmF(r.km)}</td><td>${eur(r.total)}</td><td><button type="button" class="x" data-loc="${esc(r.id)}" title="Effacer cette location (essai)">✕</button></td></tr>`).join("")
     : `<tr class="empty"><td>Aucune location rendue en ${year} pour l'instant.</td></tr>`;
   // dépenses
   const fr = Fr.slice().sort((a, b) => b.date.localeCompare(a.date));
   $("tFrais").innerHTML = fr.length ? `<tr><th>Date</th><th class="l">Camion</th><th class="l">Type</th><th class="l">Note</th><th>Montant</th><th></th></tr>` + fr.map(f => `<tr><td>${fD(fromLocal(f.date))}</td><td class="l">${esc(f.veh ? VEH[f.veh] : "Les deux")}</td><td class="l">${TYPE[f.type] || esc(f.type)}</td><td class="l" style="white-space:normal">${esc(f.note)}</td><td>${eur(f.montant)}</td><td><button type="button" class="x" data-id="${esc(f.id)}" title="Supprimer cette dépense">✕</button></td></tr>`).join("")
     : `<tr class="empty"><td>Aucune dépense notée en ${year}.</td></tr>`;
-  $("tFrais").querySelectorAll(".x").forEach(b => b.onclick = async () => {
-    if(b.dataset.sure !== "1"){ b.dataset.sure = "1"; b.textContent = "Sûr ? ✕"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "✕"; }, 3000); return; }
-    await DB.del("frais", b.dataset.id); draw();
-  });
+  const sure = b => { if(b.dataset.sure === "1") return true; b.dataset.sure = "1"; b.textContent = "Sûr ? ✕"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "✕"; }, 3000); return false; };
+  $("tFrais").querySelectorAll(".x").forEach(b => b.onclick = async () => { if(!sure(b)) return; await DB.del("frais", b.dataset.id); draw(); });
+  $("tLocs").querySelectorAll(".x").forEach(b => b.onclick = async () => { if(!sure(b)) return; await ignore([b.dataset.loc]); await DB.del("locs", b.dataset.loc); draw(); });
 }
 
 /* ===== Export et sauvegarde ===== */
@@ -363,6 +368,15 @@ $("restore").onchange = async () => {
     let m = 0; for(const x of d.frais || []){ if(x && x.id && x.date && +x.montant > 0){ await DB.put("frais", {id: String(x.id), date: String(x.date), veh: String(x.veh || ""), type: String(x.type || "autre"), montant: +x.montant, note: String(x.note || "").slice(0, 80)}); m++; } }
     st.className = "status ok"; st.textContent = `✔ ${n} location${n > 1 ? "s" : ""} et ${m} dépense${m > 1 ? "s" : ""} remises.`; draw();
   }catch(e){ st.className = "status err"; st.textContent = "Ce fichier n'a pas pu être lu : " + e.message; }
+};
+
+$("wipeBtn").onclick = async () => {
+  const b = $("wipeBtn");
+  if(b.dataset.sure !== "1"){ b.dataset.sure = "1"; b.textContent = "Sûr ? Tout sera effacé : touche encore"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "🗑️ Tout effacer et repartir de zéro"; }, 4000); return; }
+  b.dataset.sure = ""; b.textContent = "🗑️ Tout effacer et repartir de zéro";
+  await ignore((await DB.all("locs")).map(r => r.id));
+  await DB.clear("locs"); await DB.clear("frais");
+  $("saveStatus").className = "status ok"; $("saveStatus").textContent = "✔ Tout est effacé. Les prochaines locations seront comptées normalement."; draw();
 };
 
 /* ===== Démarrage : relit le dossier tout seul si le navigateur a gardé l'autorisation ===== */

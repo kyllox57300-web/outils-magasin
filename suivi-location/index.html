@@ -118,7 +118,7 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
 
   <section class="card" id="cmpCard" hidden>
     <h2>Comparer les années</h2>
-    <p class="hint" style="margin-top:0">Même calcul que plus haut, année par année : ventes de caisse pour les mois importés, sinon les contrats de la tablette. L'évolution compare avec l'année d'avant (une année pas finie est forcément plus basse).</p>
+    <p class="hint" style="margin-top:0">Même calcul que plus haut, année par année : ventes de caisse pour les mois importés, sinon les contrats de la tablette. L'évolution compare avec l'année d'avant sur les mêmes mois seulement (si une année n'a que 6 mois, on compare ces 6 mois-là).</p>
     <div class="scroll"><table id="tCmp"></table></div>
     <h3 style="margin:16px 0 6px;font-size:1rem;color:var(--bleu-f)">Recettes mois par mois</h3>
     <div class="scroll"><table id="tCmpM"></table></div>
@@ -490,7 +490,8 @@ function drawCompare(rendues, frais, caisseAll){
   const evo = (a, b) => { if(!b) return ""; const p = (a - b) / b * 100; return `<small style="color:${p >= 0 ? "var(--vert)" : "var(--rouge)"};font-weight:700">${p >= 0 ? "+" : "−"} ${Math.abs(p).toFixed(0)} %</small>`; };
   const best = Math.max(...S.map(x => x.rec));
   $("tCmp").innerHTML = `<tr><th>Année</th><th>Mois connus</th><th>Heures</th><th>½ journées</th><th>Km</th><th>Recettes</th><th>Évolution</th><th>Essence</th><th>Entretien et autres</th><th>Reste</th></tr>`
-    + S.map((x, i) => `<tr${x.y === year ? ' style="background:#fff8e6"' : ""}><td><b>${x.y}</b></td><td>${x.mois} / 12</td><td>${x.h}</td><td>${x.d}</td><td>${kmF(x.km)}</td><td>${x.rec === best ? "<b>" + eur(x.rec) + "</b> 🏆" : eur(x.rec)}</td><td>${i ? evo(x.rec, S[i - 1].rec) : ""}</td><td>${eur(x.ess)}</td><td>${eur(x.aut)}</td><td class="${x.reste < 0 ? "neg" : ""}">${eur(x.reste)}</td></tr>`).join("");
+    + S.map((x, i) => `<tr${x.y === year ? ' style="background:#fff8e6"' : ""}><td><b>${x.y}</b></td><td>${x.mois} / 12</td><td>${x.h}</td><td>${x.d}</td><td>${kmF(x.km)}</td><td>${x.rec === best ? "<b>" + eur(x.rec) + "</b> 🏆" : eur(x.rec)}</td><td>${i ? (() => { const p = S[i - 1], k = x.M.map((m, j) => m.has && p.M[j].has); const a = x.M.reduce((t, m, j) => t + (k[j] ? m.rec : 0), 0), b = p.M.reduce((t, m, j) => t + (k[j] ? m.rec : 0), 0), n = k.filter(Boolean).length;
+      return n ? evo(a, b) + (n < 12 ? ` <small class="hint">(sur ${n} mois)</small>` : "") : ""; })() : ""}</td><td>${eur(x.ess)}</td><td>${eur(x.aut)}</td><td class="${x.reste < 0 ? "neg" : ""}">${eur(x.reste)}</td></tr>`).join("");
   $("tCmpM").innerHTML = `<tr><th>Mois</th>${S.map(x => `<th>${x.y}</th>`).join("")}</tr>`
     + MOIS.map((t, k) => { const v = S.map(x => x.M[k]), top = Math.max(...v.map(m => m.rec));
       return `<tr><td>${t}</td>${v.map((m, i) => `<td>${m.has ? (m.rec === top && top > 0 && S.length > 1 ? "<b>" + eur(m.rec) + "</b>" : eur(m.rec)) + (i && v[i - 1].has && m.has ? " " + evo(m.rec, v[i - 1].rec) : "") : `<span style="color:#a0aab4">-</span>`}</td>`).join("")}</tr>`; }).join("")

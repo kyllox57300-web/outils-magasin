@@ -11,7 +11,7 @@ pour pouvoir aussi être copié sur le serveur du magasin et marcher sans Intern
 | `prix/` | **1er prix / Prix baissé** : visuels fournis par la centrale (PDF Illustrator convertis en SVG, jamais modifiés) ; l'outil ajoute seulement produit et prix dans les zones vides (affiches A4, A5 = 2 par A4, A6 = 4 par A4 ; « Prix avant » barré + mention légale 30 jours sur Prix baissé), bandes 21 × 10 et 15 × 7,5 sous l'affiche, planches d'étiquettes 7 × 3, affiche SAS A3 et 80 × 120 avec le nombre de produits. Impression navigateur (PDF vectoriel). Pas de version Bricomarché |
 | `panneaux/` | Panneaux magasin (modèles + « Mes modèles » mémorisés sur le PC ; A4, A3, A0, bandeau de rack 280 × 100 ou 220 × 100 ; jusqu'à 3 photos produit en cartes blanches avec légende jaune, marges vides coupées ; modèle « Bandeau produit ») |
 | `etiquettes/` | Étiquettes de bacs au bleu de la charte #0078bf (pictogramme Lucide ou photo, logo en haut à droite ou au milieu, taille d'écriture au choix, bouton Dupliquer, flèche ⬆ ⬇ facultative par étiquette (bande jaune à gauche, flèche bleue), planches A4 ; bandeau 287 × 60 mm en A4 paysage ; deux cadres : **base du magasin** (export « édition 13 », gardée sur le PC en IndexedDB) et **liste à mettre en étiquettes** (codes ITM 8 / EAN ou liste avec LIBELLE, fichier ou codes collés) → toutes les étiquettes créées d'un coup ; code EAN gardé sur chaque ligne (clic = copié), 🔍 ouvre la fiche produit bricocash.fr/p/produit/EAN (sinon Google) ; bouton « Enregistrer en PDF » = vrai fichier PDF (html2canvas 200 dpi + jsPDF, une page par planche, fenêtre « Enregistrer sous » ou Téléchargements ; « display:contents » du logo en haut défait dans la copie), recherche par nom ou EAN) |
-| `photos/` | Photos Facebook (habillage d'une photo de rayon, partage téléphone / enregistrement PC) |
+| `photos/` | Photos Facebook au gabarit de la charte (habillage d'une photo de rayon, partage téléphone / enregistrement PC) |
 | `qr/` | Feuilles QR à poser en rayon (mémorisées avec leur date d'impression dans la liste, pas sur la feuille ; réimpression ; toujours imprimées sur A4 : A5 = 2 par feuille, A6 = 4) |
 | `calcul/` | Calculateurs clients (calcul simple au m², lino — rouleaux de 1 à 4 m, choisis par le client ou conseillés, un seul QR —, peinture, BA13, béton…) |
 | `sav/` | Photos SAV + **bon de reprise marchandise** : le téléphone envoie le bon et les photos d'un n° de dossier, le PC les reçoit, les enregistre puis les supprime (Firebase du propriétaire, projet `depenses-noel` partagé avec l'appli « dépenses de Noël » : Firestore + code secret du magasin) |
@@ -44,7 +44,7 @@ L'outil **Affiches prix cuisine** n'est **pas** ici : il reste sur le serveur du
 - **Ton** : « on se parle cash » — phrases courtes, directes, une pointe d'humour.
 - **Bloc prix** : courant = blanc sur bleu ; Arrivages = blanc sur rouge, « STOCK LIMITÉ ! » sur gris, garanties en noir sur orange.
 - **Facebook (gabarit obligatoire)** : 3 bandes jaunes en haut à gauche sur fond blanc, **logo en bas et centré**.
-  → L'outil `photos/` ne suit pas encore ce gabarit (logo en haut à gauche) : à adapter quand demandé.
+  → L'outil `photos/` suit ce gabarit depuis le 16/12 (bande blanche en bas avec logo centré, coin blanc à 3 bandes jaunes en haut à gauche).
 
 ## Affiches grand format (outil `affiches/`) : 4 modèles validés par le patron
 4 opérations, **la couleur est imposée par l'opération** :

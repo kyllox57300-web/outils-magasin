@@ -70,7 +70,7 @@ canvas#cv{width:100%;max-width:520px;height:auto;max-height:72vh;object-fit:cont
   <header>
     <a href="../">← Tous les outils</a>
     <h1>Photos Facebook</h1>
-    <p>Ta photo du rayon avec le logo et une étiquette, prête à publier avec Artur'in. Marche sur PC et sur téléphone. Les photos ne quittent pas ton appareil.</p>
+    <p>Ta photo du rayon au gabarit Facebook de la charte (logo en bas au centre, 3 bandes jaunes) et une étiquette, prête à publier avec Artur'in. Marche sur PC et sur téléphone. Les photos ne quittent pas ton appareil.</p>
   </header>
 
   <div class="view">
@@ -217,36 +217,51 @@ function wrap(ctx, text, maxW){
 }
 function paint(ctx, p, W, H){
   ctx.clearRect(0, 0, W, H);
-  // Photo en « cover », recadrée et zoomée
-  const s = Math.max(W / p.img.naturalWidth, H / p.img.naturalHeight) * p.zoom;
-  const iw = p.img.naturalWidth * s, ih = p.img.naturalHeight * s;
-  const maxX = (iw - W) / 2, maxY = (ih - H) / 2;
-  p.ox = Math.max(-maxX, Math.min(maxX, p.ox)); p.oy = Math.max(-maxY, Math.min(maxY, p.oy));
-  ctx.drawImage(p.img, (W - iw) / 2 + p.ox, (H - ih) / 2 + p.oy, iw, ih);
   const u = W / 1080;
+  // Gabarit Facebook de la charte : bande blanche en bas avec le logo centré,
+  // la photo au-dessus, 3 bandes jaunes en haut à gauche sur fond blanc
+  const FH = 190 * u, PH = H - FH;
+  // Photo en « cover » dans la partie au-dessus de la bande blanche, recadrée et zoomée
+  const s = Math.max(W / p.img.naturalWidth, PH / p.img.naturalHeight) * p.zoom;
+  const iw = p.img.naturalWidth * s, ih = p.img.naturalHeight * s;
+  const maxX = (iw - W) / 2, maxY = (ih - PH) / 2;
+  p.ox = Math.max(-maxX, Math.min(maxX, p.ox)); p.oy = Math.max(-maxY, Math.min(maxY, p.oy));
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, PH); ctx.clip();
+  ctx.drawImage(p.img, (W - iw) / 2 + p.ox, (PH - ih) / 2 + p.oy, iw, ih);
+  ctx.restore();
 
-  // Logo dans un cartouche blanc, en haut à gauche
+  // Bande blanche du bas + trait jaune, logo centré
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, PH, W, FH);
+  ctx.fillStyle = "#fab61f"; ctx.fillRect(0, PH, W, 8 * u);
   if(LOGO.complete && LOGO.naturalWidth){
-    const lw = 250 * u, lh = lw * LOGO.naturalHeight / LOGO.naturalWidth, pad = 14 * u, m = 36 * u;
-    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 18 * u; ctx.shadowOffsetY = 4 * u;
-    ctx.fillStyle = "#fff"; rrect(ctx, m, m, lw + pad * 2, lh + pad * 2, 16 * u); ctx.fill(); ctx.restore();
-    ctx.drawImage(LOGO, m + pad, m + pad, lw, lh);
+    const lh = FH - 56 * u, lw = lh * LOGO.naturalWidth / LOGO.naturalHeight;
+    ctx.drawImage(LOGO, (W - lw) / 2, PH + 8 * u + (FH - 8 * u - lh) / 2, lw, lh);
   }
+
+  // Coin blanc en haut à gauche avec 3 bandes jaunes en biais
+  { const c = 250 * u;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.18)"; ctx.shadowBlur = 16 * u;
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(c, 0); ctx.lineTo(0, c); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(c, 0); ctx.lineTo(0, c); ctx.closePath(); ctx.clip();
+    ctx.fillStyle = "#fab61f"; const bw = 26 * u, gap = 22 * u;
+    for(let i = 0; i < 3; i++){ const d = 60 * u + i * (bw + gap);
+      ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + bw, 0); ctx.lineTo(0, d + bw); ctx.lineTo(0, d); ctx.closePath(); ctx.fill(); }
+    ctx.restore(); }
 
   // Bas de l'image : dégradé bleu pour la phrase
   const phrase = p.phrase.trim();
-  let bottom = H - 40 * u;
+  let bottom = PH - 40 * u;
   if(phrase){
     ctx.font = `800 ${54 * u}px Archivo, Arial, sans-serif`;
     const lines = wrap(ctx, phrase, W - 120 * u).slice(0, 3);
     const lh = 64 * u, blockH = lines.length * lh + 70 * u;
-    const g = ctx.createLinearGradient(0, H - blockH - 80 * u, 0, H);
+    const g = ctx.createLinearGradient(0, PH - blockH - 80 * u, 0, PH);
     const rgb = isDark(p.tag) ? "17,17,17" : "7,90,147";
     g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(.35, `rgba(${rgb},.85)`); g.addColorStop(1, `rgba(${rgb},.97)`);
-    ctx.fillStyle = g; ctx.fillRect(0, H - blockH - 80 * u, W, blockH + 80 * u);
+    ctx.fillStyle = g; ctx.fillRect(0, PH - blockH - 80 * u, W, blockH + 80 * u);
     ctx.fillStyle = "#fff"; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
-    lines.forEach((l, i) => ctx.fillText(l, 60 * u, H - 50 * u - (lines.length - 1 - i) * lh));
-    bottom = H - blockH - 20 * u;
+    lines.forEach((l, i) => ctx.fillText(l, 60 * u, PH - 50 * u - (lines.length - 1 - i) * lh));
+    bottom = PH - blockH - 20 * u;
   }
 
   // Taille de la pastille prix (mesurée avant l'étiquette, pour qu'elles ne se chevauchent pas)

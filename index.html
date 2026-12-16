@@ -50,6 +50,19 @@ a.tool .go{color:var(--bleu);font-weight:700;font-size:.88rem;margin-top:4px}
 footer{color:var(--muted);font-size:.82rem;text-align:center}
 @media (max-width:520px){ .logo img{height:70px} .hero .in{gap:14px} }
 @media (prefers-reduced-motion:reduce){ a.tool{transition:none} a.tool:hover{transform:none} }
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px}
+@media (max-width:700px){.top{grid-template-columns:1fr}}
+.find{display:flex;flex-direction:column;gap:6px;justify-content:center}
+.find input{font:inherit;font-size:1rem;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:inherit;width:100%}
+.find input:focus{outline:3px solid var(--bleu);outline-offset:1px}
+.find small,.xport small{color:var(--muted);font-size:.82rem}
+.xport{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1.5px dashed var(--line);border-radius:12px;padding:12px 16px;cursor:pointer}
+.xport.over,.xport:hover{border-color:var(--bleu)}
+.xport b{font-size:.95rem}
+.xport .st{font-size:.85rem}
+.xport input{position:absolute;width:1px;height:1px;opacity:0}
+.nohit{color:var(--muted);display:none}
+.tool[hidden],section[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -65,6 +78,14 @@ footer{color:var(--muted);font-size:.82rem;text-align:center}
 <div class="ribbon"><div class="in">+ de stock · + de prix bas</div></div>
 
 <main>
+  <div class="top">
+    <label class="find"><input type="search" id="q" placeholder="🔍 Chercher un outil (ex. étiquette, SAV, camion)" autocomplete="off"><small>Tape quelques lettres : seuls les outils qui correspondent restent.</small></label>
+    <label class="xport" id="xport"><b>📊 Export Excel du magasin</b>
+      <span class="st" id="xst">Pas encore chargé sur ce PC.</span>
+      <small>Glisse ou choisis l'export des prix une seule fois : Affiches grand format, 1er prix et Prix baissé, Étiquettes de bacs le reprennent tout seuls. Il reste sur ce PC.</small>
+      <input type="file" id="xf" accept=".xlsx,.xls,.xlsm,.csv"></label>
+  </div>
+  <p class="nohit" id="nohit">Aucun outil ne correspond.</p>
   <section>
     <h2>Affiches et panneaux</h2>
     <div class="grid">
@@ -125,5 +146,33 @@ footer{color:var(--muted);font-size:.82rem;text-align:center}
 
   <footer>Brico Cash Fameck · outils internes du magasin</footer>
 </main>
+<script>
+/* Recherche d'outil */
+const q = document.getElementById("q"), fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+q.addEventListener("input", () => {
+  const w = fold(q.value).split(/\s+/).filter(Boolean); let any = false;
+  document.querySelectorAll("main section").forEach(sec => {
+    let n = 0; sec.querySelectorAll(".tool").forEach(a => { const ok = w.every(x => fold(a.textContent + " " + a.getAttribute("href")).includes(x)); a.hidden = !ok; if(ok) n++; });
+    sec.hidden = !n; if(n) any = true;
+  });
+  document.getElementById("nohit").style.display = any ? "none" : "block";
+});
+q.addEventListener("keydown", e => { if(e.key === "Enter"){ const a = [...document.querySelectorAll("main .tool")].find(x => !x.hidden); if(a) location.href = a.href; } });
+/* Export du magasin partagé avec les outils (IndexedDB de ce PC ; rien n'est envoyé) */
+const SHARED_DB = "outils-export-magasin", xst = document.getElementById("xst"), xp = document.getElementById("xport");
+function sharedIdb(mode, fn){ return new Promise((ok, ko) => { if(!window.indexedDB) return ko(new Error("pas d'IndexedDB")); const r = indexedDB.open(SHARED_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onerror = () => ko(r.error);
+  r.onsuccess = () => { const t = r.result.transaction("f", mode), x = fn(t.objectStore("f")); t.oncomplete = () => { ok(x && x.result); r.result.close(); }; t.onerror = () => ko(t.error); }; }); }
+const show = s => { xst.textContent = s ? `✅ « ${s.name} », chargé le ${new Date(s.date).toLocaleDateString("fr-FR")} à ${new Date(s.date).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"})}.` : "Pas encore chargé sur ce PC."; };
+sharedIdb("readonly", o => o.get("export")).then(show).catch(() => { xp.hidden = true; });
+async function put(f){
+  if(!/\.(xlsx|xls|xlsm|csv)$/i.test(f.name)){ xst.textContent = "⚠️ Ce n'est pas un fichier Excel."; return; }
+  const s = {name: f.name, date: Date.now(), buf: await f.arrayBuffer()};
+  sharedIdb("readwrite", o => o.put(s, "export")).then(() => show(s)).catch(() => { xst.textContent = "⚠️ Impossible de le garder sur ce PC."; });
+}
+document.getElementById("xf").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if(f) put(f); });
+["dragenter","dragover"].forEach(t => xp.addEventListener(t, e => { e.preventDefault(); xp.classList.add("over"); }));
+["dragleave","drop"].forEach(t => xp.addEventListener(t, e => { e.preventDefault(); xp.classList.remove("over"); }));
+xp.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if(f) put(f); });
+</script>
 </body>
 </html>

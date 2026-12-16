@@ -1174,11 +1174,12 @@ async function loadFile(file){
   $("xstatus").className = "status"; $("xstatus").textContent = "Lecture du fichier…";
   try{
     if(typeof XLSX === "undefined") throw new Error("Le lecteur Excel n'a pas pu se charger. Recharge la page.");
-    const {op, list} = readWorkbook(await file.arrayBuffer());
+    const buf = await file.arrayBuffer(), {op, list} = readWorkbook(buf);
     const label = "fichier du " + new Date().toLocaleDateString("fr-FR");
     if(list){
       setProducts(list, label);
       try{ localStorage.setItem(PKEY, JSON.stringify({label, list})); }catch(e){}
+      if(!op){ const d = sharedPut(file.name, buf); try{ localStorage.setItem(SEEN, d); }catch(e){} }  // les autres outils le reprendront
     }
     if(op){
       const had = items.length;
@@ -1308,6 +1309,21 @@ $("mHand").addEventListener("click", () => { setMode("hand"); if(!items.length) 
 $("addHand").addEventListener("click", () => { addItem(newItem(null)); $("name").focus(); });
 
 try{ const saved = JSON.parse(localStorage.getItem(PKEY) || "null"); if(saved && saved.list) setProducts(saved.list, saved.label + " (mémorisé)"); }catch(e){}
+/* ===== Export du magasin partagé entre les outils (gardé sur ce PC, IndexedDB ; rien n'est envoyé) =====
+   Chargé une fois (ici, dans un autre outil ou sur l'accueil), il est repris à l'ouverture de chaque outil. */
+const SHARED_DB = "outils-export-magasin";
+function sharedIdb(mode, fn){ return new Promise((ok, ko) => { if(!window.indexedDB) return ko(new Error("pas d'IndexedDB")); const r = indexedDB.open(SHARED_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onerror = () => ko(r.error);
+  r.onsuccess = () => { const t = r.result.transaction("f", mode), q = fn(t.objectStore("f")); t.oncomplete = () => { ok(q && q.result); r.result.close(); }; t.onerror = () => ko(t.error); }; }); }
+const sharedGet = () => sharedIdb("readonly", o => o.get("export")).catch(() => null);
+function sharedPut(name, buf){ const date = Date.now(); sharedIdb("readwrite", o => o.put({name, date, buf}, "export")).catch(() => {}); return date; }
+const sharedFr = d => new Date(d).toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit"});
+const SEEN = KEY + "-export-vu";
+sharedGet().then(s => {
+  if(!s || !s.buf || s.date <= (+localStorage.getItem(SEEN) || 0) || typeof XLSX === "undefined") return;
+  try{ localStorage.setItem(SEEN, s.date); }catch(e){}
+  try{ const {op, list} = readWorkbook(s.buf); if(list && !op){ const label = `export « ${s.name} » du ${sharedFr(s.date)}`; setProducts(list, label + " (repris d'un autre outil)");
+    try{ localStorage.setItem(PKEY, JSON.stringify({label, list})); }catch(e){} } }catch(e){}
+});
 load();
 setMode($("mode").value || "file");
 fillEditor();

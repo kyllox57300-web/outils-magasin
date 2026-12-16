@@ -6,12 +6,12 @@ pour pouvoir aussi être copié sur le serveur du magasin et marcher sans Intern
 
 | Dossier | Outil |
 |---|---|
-| `/` | Page d'accueil, outils rangés par usage ; recherche d'outil ; **export Excel du magasin partagé** : chargé une fois (accueil ou n'importe quel outil), gardé sur le PC (IndexedDB `outils-export-magasin`, `bm-` pour Bricomarché : nom, date, fichier brut), repris à l'ouverture par affiches, prix et étiquettes (chacun avec son propre lecteur ; clé `…-export-vu` pour ne le relire qu'une fois ; un fichier d'opération n'est jamais partagé) |
+| `/` | Page d'accueil, outils rangés par usage |
 | `affiches/` | Affiches grand format (export Excel ou à la main ; **fichier d'opération** de la centrale (ex. soldes : EAN, Libellé, Prix point de vente, % de remise, Prix remisé ; P A et STOCK jamais lus) → toutes les affiches créées d'un coup, chaque produit garde sa remise, opération et dates reprises de la feuille OPERATION, arrondi « au centime » imposé ; référence ITM et éco-part retrouvées par l'EAN dans l'export des prix, remise %, tête de gondole, PDF A4 → A0 ; **bandeaux** tout en largeur : rack 280 × 100 ou 220 × 100 cm pour la T7200, et 297 × 105 mm imprimés 2 par feuille A4 paysage avec pointillés de découpe) |
 | `prix/` | **1er prix / Prix baissé** : visuels fournis par la centrale (PDF Illustrator convertis en SVG, jamais modifiés) ; l'outil ajoute seulement produit et prix dans les zones vides (affiches A4, A5 = 2 par A4, A6 = 4 par A4 ; « Prix avant » barré + mention légale 30 jours sur Prix baissé), bandes 21 × 10 et 15 × 7,5 sous l'affiche, planches d'étiquettes 7 × 3, affiche SAS A3 et 80 × 120 avec le nombre de produits. Impression navigateur (PDF vectoriel). Pas de version Bricomarché |
 | `panneaux/` | Panneaux magasin (modèles + « Mes modèles » mémorisés sur le PC ; A4, A3, A0, bandeau de rack 280 × 100 ou 220 × 100 ; jusqu'à 3 photos produit en cartes blanches avec légende jaune, marges vides coupées ; modèle « Bandeau produit ») |
 | `etiquettes/` | Étiquettes de bacs au bleu de la charte #0078bf (pictogramme Lucide ou photo, logo en haut à droite ou au milieu, taille d'écriture au choix, bouton Dupliquer, flèche ⬆ ⬇ facultative par étiquette (bande jaune à gauche, flèche bleue), planches A4 ; bandeau 287 × 60 mm en A4 paysage ; deux cadres : **base du magasin** (export « édition 13 », gardée sur le PC en IndexedDB) et **liste à mettre en étiquettes** (codes ITM 8 / EAN ou liste avec LIBELLE, fichier ou codes collés) → toutes les étiquettes créées d'un coup ; code EAN gardé sur chaque ligne (clic = copié), 🔍 ouvre la fiche produit bricocash.fr/p/produit/EAN (sinon Google) ; bouton « Enregistrer en PDF » = vrai fichier PDF (html2canvas 200 dpi + jsPDF, une page par planche, fenêtre « Enregistrer sous » ou Téléchargements ; « display:contents » du logo en haut défait dans la copie), recherche par nom ou EAN) |
-| `photos/` | Photos Facebook au gabarit de la charte (habillage d'une photo de rayon, partage téléphone / enregistrement PC) |
+| `photos/` | Photos Facebook (habillage d'une photo de rayon, partage téléphone / enregistrement PC) |
 | `qr/` | Feuilles QR à poser en rayon (mémorisées avec leur date d'impression dans la liste, pas sur la feuille ; réimpression ; toujours imprimées sur A4 : A5 = 2 par feuille, A6 = 4) |
 | `calcul/` | Calculateurs clients (calcul simple au m², lino — rouleaux de 1 à 4 m, choisis par le client ou conseillés, un seul QR —, peinture, BA13, béton…) |
 | `sav/` | Photos SAV + **bon de reprise marchandise** : le téléphone envoie le bon et les photos d'un n° de dossier, le PC les reçoit, les enregistre puis les supprime (Firebase du propriétaire, projet `depenses-noel` partagé avec l'appli « dépenses de Noël » : Firestore + code secret du magasin) |
@@ -23,6 +23,18 @@ pour pouvoir aussi être copié sur le serveur du magasin et marcher sans Intern
 | `bricomarche/` | **Version Bricomarché Hayange** (demande du patron) : page d'accueil, `affiches/` (affiches prix NOE), et `panneaux/`, `etiquettes/`, `qr/`, `calcul/`, `sav/` aux couleurs Bricomarché |
 
 L'outil **Affiches prix cuisine** n'est **pas** ici : il reste sur le serveur du magasin, que l'équipe met à jour.
+
+## Version d'essai (`essai/`, depuis le 16/12/2026)
+- **Les outils en ligne (dossiers à la racine) ne changent plus sans l'accord de Jérémie.** Toutes les améliorations se font dans `_essai/`
+  (sources en clair, pas publiées grâce au « _ ») puis `python3 _outils/construire-essai.py` construit `essai/` (publié : …/outils-magasin/essai/).
+- Chaque page de `essai/` est **chiffrée** (AES-256-GCM, clé = PBKDF2-SHA256 600 000 tours du code d'accès, sel dans `_outils/essai-sel.txt`) :
+  sans le code, la page et le fichier sur GitHub sont illisibles. Le code **n'est jamais dans le dépôt** (variable `ESSAI_CODE` ou demandé au lancement).
+  Clé gardée sur l'appareil après le premier code (`essai-cle`), ruban « VERSION D'ESSAI · 🔒 » en bas à gauche = reverrouiller. Pages en `noindex`.
+- Même origine que le site en ligne : les mémoires (listes, code SAV, réglages location) sont partagées ; la location d'essai envoie de vrais e-mails.
+- Toujours reconstruire `essai/` après un changement dans `_essai/`, et vérifier les pages déchiffrées (Playwright : code, puis chaque outil).
+- Améliorations faites dans l'essai (16/12) : Photos Facebook au gabarit de la charte ; export Excel partagé (accueil + affiches, prix, étiquettes, Bricomarché aussi ;
+  IndexedDB `outils-export-magasin` / `bm-outils-export-magasin`, clé `…-export-vu`, un fichier d'opération n'est jamais partagé) ; recherche d'outil sur l'accueil ;
+  accueil sans glissement de côté sur téléphone.
 
 ## Règles à respecter
 - **Confidentialité** : ne jamais lire ni afficher le **prix d'achat (PA)**, les **marges** ni le **stock**.
@@ -44,7 +56,7 @@ L'outil **Affiches prix cuisine** n'est **pas** ici : il reste sur le serveur du
 - **Ton** : « on se parle cash » — phrases courtes, directes, une pointe d'humour.
 - **Bloc prix** : courant = blanc sur bleu ; Arrivages = blanc sur rouge, « STOCK LIMITÉ ! » sur gris, garanties en noir sur orange.
 - **Facebook (gabarit obligatoire)** : 3 bandes jaunes en haut à gauche sur fond blanc, **logo en bas et centré**.
-  → L'outil `photos/` suit ce gabarit depuis le 16/12 (bande blanche en bas avec logo centré, coin blanc à 3 bandes jaunes en haut à gauche).
+  → L'outil `photos/` ne suit pas encore ce gabarit (logo en haut à gauche) : à adapter quand demandé.
 
 ## Affiches grand format (outil `affiches/`) : 4 modèles validés par le patron
 4 opérations, **la couleur est imposée par l'opération** :

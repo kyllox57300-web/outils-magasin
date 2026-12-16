@@ -949,33 +949,13 @@ const DB = KEY + "-base";
 function idb(mode, fn){ return new Promise((ok, ko) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("b"); r.onerror = () => ko(r.error);
   r.onsuccess = () => { const t = r.result.transaction("b", mode), q = fn(t.objectStore("b")); t.oncomplete = () => ok(q && q.result); t.onerror = () => ko(t.error); }; }); }
 function baseMsg(date){ const st = $("bstatus"); st.className = "status"; const ne = products.filter(p => p.ean).length; st.textContent = `✅ ${products.length} produits dans la base` + (ne ? "" : " ⚠️ aucun code EAN trouvé dans ce fichier") + (date ? ` (chargée le ${new Date(date).toLocaleDateString("fr-FR")})` : "") + "."; $("searchWrap").hidden = false; }
-
-/* ===== Export du magasin partagé entre les outils (gardé sur ce PC, IndexedDB ; rien n'est envoyé) =====
-   Chargé une fois (ici, dans un autre outil ou sur l'accueil), il est repris à l'ouverture de chaque outil. */
-const SHARED_DB = "bm-outils-export-magasin";
-function sharedIdb(mode, fn){ return new Promise((ok, ko) => { if(!window.indexedDB) return ko(new Error("pas d'IndexedDB")); const r = indexedDB.open(SHARED_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onerror = () => ko(r.error);
-  r.onsuccess = () => { const t = r.result.transaction("f", mode), q = fn(t.objectStore("f")); t.oncomplete = () => { ok(q && q.result); r.result.close(); }; t.onerror = () => ko(t.error); }; }); }
-const sharedGet = () => sharedIdb("readonly", o => o.get("export")).catch(() => null);
-function sharedPut(name, buf){ const date = Date.now(); sharedIdb("readwrite", o => o.put({name, date, buf}, "export")).catch(() => {}); return date; }
-const sharedFr = d => new Date(d).toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit"});
-const SEEN = KEY + "-export-vu";
-idb("readonly", o => o.get("base")).catch(() => null).then(async d => {
-  if(d && d.products && !products.length){ products = d.products; baseMsg(d.date); }
-  const s = await sharedGet();
-  if(s && s.buf && s.date > (+localStorage.getItem(SEEN) || 0) && (!d || !d.date || s.date > d.date)){
-    try{ const r = readWorkbook(s.buf); if(r.products){ products = r.products; baseMsg(s.date); $("bstatus").textContent += ` Repris de l'export « ${s.name} » chargé le ${sharedFr(s.date)}.`;
-      idb("readwrite", o => o.put({products, date: s.date}, "base")).catch(() => {}); } }catch(e){}
-    try{ localStorage.setItem(SEEN, s.date); }catch(e){}
-  }
-  if(products.length && pending.length){ const l = pending; pending = []; addCodes(l); }
-});
+idb("readonly", o => o.get("base")).then(d => { if(d && d.products && !products.length){ products = d.products; baseMsg(d.date); if(pending.length){ const l = pending; pending = []; addCodes(l); } } }).catch(() => {});
 async function readBase(f){
   const st = $("bstatus");
   try{
-    const buf = await f.arrayBuffer(), r = readWorkbook(buf);
+    const r = readWorkbook(await f.arrayBuffer());
     if(!r.products) throw new Error("pas de colonne « LIBELLE » : ce n'est pas la base du magasin. Une liste de codes va dans le cadre du dessous.");
-    products = r.products; const date = sharedPut(f.name, buf); baseMsg(date);
-    try{ localStorage.setItem(SEEN, date); }catch(e){}
+    products = r.products; const date = Date.now(); baseMsg(date);
     idb("readwrite", o => o.put({products, date}, "base")).catch(() => {});
     if(pending.length){ const l = pending; pending = []; addCodes(l); }
   }catch(e){ st.className = "status err"; st.textContent = `${f.name} : ${e.message}`; }

@@ -22,6 +22,13 @@ pour pouvoir aussi être copié sur le serveur du magasin et marcher sans Intern
 
 | `bricomarche/` | **Version Bricomarché Hayange** (demande du patron) : page d'accueil, `affiches/` (affiches prix NOE), et `panneaux/`, `etiquettes/`, `qr/`, `calcul/`, `sav/` aux couleurs Bricomarché |
 
+## Panneau de contrôle (`controle/`) et compteur de visites
+- `controle/index.html` est **chiffré** (AES-256-GCM, PBKDF2 600 000 tours, sel `_outils/panneau-sel.txt`) depuis `_outils/panneau-source.html` :
+  `PANNEAU_CODE=… python3 _outils/construire-panneau.py` (le code n'est jamais dans le dépôt). Pas de lien depuis l'accueil de l'équipe.
+- Le même script remet le **compteur de visites** dans chaque outil (entre `<!--compteur-->` et `<!--/compteur-->`) : Firestore `stats/STAT-1119F78BC8B5/jours/AAAA-MM-JJ`,
+  champs = outil, `appareils` (1 fois par appareil et par jour), `nouveaux` ; seulement des nombres, pas en local ni en test automatique, **jamais dans `suivi-location/`**.
+  Règles : bloc `/stats/` (+1 seulement) dans les règles Firestore du projet. Après un changement d'outil, relancer le script pour garder le compteur.
+
 L'outil **Affiches prix cuisine** n'est **pas** ici : il reste sur le serveur du magasin, que l'équipe met à jour.
 
 ## Règles à respecter

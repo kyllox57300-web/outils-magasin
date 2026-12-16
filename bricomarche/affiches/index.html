@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="fr">
-<head>
+<head><!--compteur--><script>(function(){try{if(navigator.webdriver||location.protocol!=="https:")return;var P=location.pathname.split("/").filter(function(x){return x&&!/\.html$/.test(x)});if(P[0]==="outils-magasin")P.shift();var pg=P[0]||"accueil";
+var ok=["accueil","affiches","prix","panneaux","etiquettes","photos","qr","calcul","sav","location","t7200","controle","bricomarche"];if(ok.indexOf(pg)<0)return;
+var d=new Date(),j=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+var u="https://firestore.googleapis.com/v1/projects/depenses-noel/databases/(default)/documents:commit?key=AIzaSyDlwQCSjAe_80PiKyBWMhLu5eerQ2GX8-Y",doc="projects/depenses-noel/databases/(default)/documents/stats/STAT-1119F78BC8B5/jours/"+j;
+var plus=function(f){return fetch(u,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({writes:[{transform:{document:doc,fieldTransforms:[{fieldPath:f,increment:{integerValue:"1"}}]}}]})}).catch(function(){})};
+var t=[pg];if(localStorage.getItem("visites-vu-jour")!==j){localStorage.setItem("visites-vu-jour",j);t.push("appareils")}if(!localStorage.getItem("visites-vu")){localStorage.setItem("visites-vu","1");t.push("nouveaux")}
+t.reduce(function(p,f){return p.then(function(){return plus(f)})},Promise.resolve())}catch(e){}})();</script><!--/compteur-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Affiches prix Bricomarché</title>

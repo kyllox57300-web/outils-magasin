@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panneau de contrôle · Outils Brico Cash</title>
+<style>
+/* Panneau de contrôle des outils du magasin : tout ce qu'on peut voir, rien n'est modifié ici.
+   Sources : compteur de visites anonyme (Firestore stats/…), place prise par les Photos SAV en ligne (lecture seule,
+   jamais les infos client du bon), et ce que cet appareil garde (mémoire du navigateur). */
+:root{--bleu:#0078bf;--bleu-f:#075a93;--jaune:#fab61f;--jaune-c:#fff4dc;--rouge:#e30513;--vert:#1e8e3e;
+  --bg:#eef2f6;--surface:#fff;--fg:#17202a;--muted:#5b6673;--line:#d6dde4;
+  --ui:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme: dark){:root{--bg:#10161c;--surface:#1a222b;--fg:#e7ecf1;--muted:#9aa6b2;--line:#2c3640;--jaune-c:#3a2e14;color-scheme:dark}}
+*{box-sizing:border-box}html,body{margin:0}html{overflow-x:hidden}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--ui)}
+header{background:var(--bleu);color:#fff;padding:22px max(16px,env(safe-area-inset-left)) 26px}
+header .in{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:clamp(1.4rem,4vw,2rem);line-height:1.1}
+header p{margin:4px 0 0;opacity:.9}
+header .act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--jaune);color:#0a3a5c;text-decoration:none;display:inline-block}
+.btn.l{background:#fff;color:var(--bleu-f)}
+.btn.s{background:transparent;border:1.5px solid var(--line);color:inherit;font-weight:600;padding:6px 10px}
+main{max-width:1100px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-left)) 60px;display:flex;flex-direction:column;gap:22px}
+h2{margin:0 0 10px;font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.tile{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.tile b{display:block;font-size:1.7rem;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile span{color:var(--muted);font-size:.86rem}
+.tile.j{border-color:var(--jaune)}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.gauge{height:16px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.gauge i{display:block;height:100%;background:var(--vert);border-radius:99px;min-width:2px;transition:width .4s}
+.gauge i.o{background:var(--jaune)}.gauge i.r{background:var(--rouge)}
+.muted{color:var(--muted);font-size:.88rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;border-radius:99px;background:var(--bleu);min-width:2px}
+svg text{fill:var(--muted);font:11px var(--ui)}
+.chart{width:100%;height:auto;display:block}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:.78rem;font-weight:700;background:var(--jaune-c);color:#7a4e00}
+.pill.ok{background:#e3f4e8;color:#1e6b34}.pill.ko{background:#fde5e6;color:#9b1c22}
+@media (prefers-color-scheme: dark){.pill.ok{background:#173322;color:#8fd6a5}.pill.ko{background:#3a1a1c;color:#f3a4a8}}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input.code{font:inherit;padding:8px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:inherit;width:min(260px,100%);text-transform:uppercase}
+ul.l{margin:6px 0 0;padding-left:1.2em;display:grid;gap:3px}
+a{color:var(--bleu)}
+@media (prefers-color-scheme: dark){a{color:#6cc4ef}}
+.wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div><h1>🛠️ Panneau de contrôle</h1><p>Outils du magasin (site de l'équipe) · panneau mis à jour le <span id="build">%%BUILD%%</span></p></div>
+  <div class="act"><button class="btn" id="maj">↻ Actualiser</button><a class="btn l" href="../">← Accueil</a><button class="btn l" id="lock" title="Il faudra retaper le code du panneau">🔒 Fermer</button></div>
+</div></header>
+<main>
+
+<section>
+  <h2>Visites des outils du magasin</h2>
+  <div class="tiles">
+    <div class="tile j"><b id="vJour">…</b><span>pages ouvertes aujourd'hui</span></div>
+    <div class="tile"><b id="aJour">…</b><span>appareils aujourd'hui</span></div>
+    <div class="tile"><b id="v7">…</b><span>pages sur 7 jours</span></div>
+    <div class="tile"><b id="v30">…</b><span>pages sur 30 jours</span></div>
+    <div class="tile"><b id="vTot">…</b><span>pages depuis le début</span></div>
+    <div class="tile"><b id="aTot">…</b><span>appareils différents depuis le début</span></div>
+    <div class="tile"><b id="vTop">…</b><span>outil le plus ouvert (30 j)</span></div>
+    <div class="tile"><b id="vRec">…</b><span>meilleur jour</span></div>
+  </div>
+  <div class="cols" style="margin-top:14px">
+    <div class="card"><b>Pages ouvertes par jour (30 derniers jours)</b><div id="chart"></div></div>
+    <div class="card"><b>Par outil (30 derniers jours)</b><div class="wrap"><table id="tOutils"><thead><tr><th>Outil</th><th class="n">Pages</th><th style="width:45%"></th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+  <p class="muted" id="vNote">Le compteur ne garde <b>que des nombres par jour</b> : aucun nom, aucune adresse IP, aucun identifiant d'appareil. « Appareils » = chaque téléphone ou PC compté une fois par jour (une petite marque reste dans son navigateur).</p>
+</section>
+
+<section>
+  <h2>Place en ligne (Firebase, Photos SAV)</h2>
+  <div class="cols">
+    <div class="card">
+      <b>Espace gratuit utilisé par les Photos SAV</b>
+      <div class="gauge"><i id="gSav" style="width:0"></i></div>
+      <div class="row"><span id="savUse">…</span><span class="muted" id="savLeft"></span></div>
+      <p class="muted" style="margin:8px 0 0">Firebase gratuit (offre Spark) : <b>1 Go</b> de données en tout, partagé avec l'appli des dépenses de Noël (pas comptée ici, elle a son propre code).
+      Les dossiers sont effacés d'Internet dès que le PC du SAV les a enregistrés : normalement presque rien ne reste en ligne.</p>
+      <div class="row" id="savCodeRow" style="margin-top:10px" hidden><input class="code" id="savCode" placeholder="SAV-…" autocomplete="off" spellcheck="false" aria-label="Code SAV"><button class="btn s" id="savGo">Voir</button>
+        <span class="muted">Ce téléphone ou PC n'a pas le code SAV : tape-le (il n'est pas gardé).</span></div>
+    </div>
+    <div class="card">
+      <b>Dossiers SAV en ligne en ce moment</b>
+      <div class="tiles" style="margin-top:8px">
+        <div class="tile"><b id="dTot">…</b><span>dossiers</span></div>
+        <div class="tile"><b id="dPhotos">…</b><span>photos et pages scannées</span></div>
+        <div class="tile"><b id="dAtt">…</b><span>prêts, pas encore rangés sur le PC</span></div>
+        <div class="tile"><b id="dOld">…</b><span>plus vieux (jours)</span></div>
+      </div>
+      <p class="muted" style="margin:8px 0 0">Lecture seule. Les infos du client (bon de reprise) ne sont <b>jamais</b> lues par ce panneau.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <b>Limites gratuites par jour (Firebase)</b>
+    <ul class="l muted">
+      <li>50 000 lectures, 20 000 écritures, 20 000 effacements par jour ; 10 Go envoyés par mois.</li>
+      <li>Un dossier SAV de 5 photos ≈ 7 écritures + 7 effacements ; une visite comptée = 1 à 3 écritures.</li>
+      <li>Pour l'utilisation exacte : <a href="https://console.firebase.google.com/project/depenses-noel/usage" target="_blank" rel="noopener">console Firebase → Utilisation</a>.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Cet appareil</h2>
+  <div class="tiles">
+    <div class="tile"><b id="mUse">…</b><span>mémoire prise par les outils</span></div>
+    <div class="tile"><b id="mLeft">…</b><span>place encore possible</span></div>
+    <div class="tile"><b id="mPers">…</b><span>mémoire protégée du nettoyage</span></div>
+    <div class="tile"><b id="xNom">…</b><span id="xDate">export Excel du magasin</span></div>
+    <div class="tile"><b id="sSuivi">…</b><span id="sSuiviD">dossiers dans le Suivi SAV</span></div>
+    <div class="tile"><b id="net">…</b><span id="netD">connexion</span></div>
+    <div class="tile"><b id="bat">…</b><span>batterie</span></div>
+    <div class="tile"><b id="ecran">…</b><span id="ecranD">écran</span></div>
+  </div>
+  <div class="cols" style="margin-top:14px">
+    <div class="card"><b>Ce que chaque outil garde ici</b><div class="wrap"><table id="tMem"><thead><tr><th>Outil</th><th>Quoi</th><th class="n">Taille</th></tr></thead><tbody></tbody></table></div>
+      <p class="muted" style="margin:8px 0 0">Tout reste dans ce navigateur : rien de cette liste n'est envoyé.</p></div>
+    <div class="card"><b>Bases du navigateur (IndexedDB)</b><div class="wrap"><table id="tDb"><thead><tr><th>Base</th><th class="n">Éléments</th><th class="n">Taille</th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Sécurité</h2>
+  <div class="card"><ul class="l" id="secu"></ul></div>
+</section>
+
+<section>
+  <h2>Liens utiles</h2>
+  <div class="card"><ul class="l">
+    <li><a href="https://console.firebase.google.com/project/depenses-noel/usage" target="_blank" rel="noopener">Firebase : utilisation et règles</a></li>
+    <li><a href="https://github.com/kyllox57300-web/outils-magasin" target="_blank" rel="noopener">GitHub : dépôt du site (publications)</a></li>
+  </ul></div>
+</section>
+<p class="muted" style="text-align:center">Brico Cash Fameck · panneau de contrôle des outils du magasin · <span id="heure"></span></p>
+</main>
+
+<script>
+const API = "AIzaSyDlwQCSjAe_80PiKyBWMhLu5eerQ2GX8-Y", PROJ = "depenses-noel", STAT = "%%STAT%%";
+const BASE = `https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents`;
+const $ = id => document.getElementById(id);
+const fr = n => Number(n).toLocaleString("fr-FR");
+const taille = o => o < 1024 ? o + " o" : o < 1048576 ? (o / 1024).toFixed(o < 10240 ? 1 : 0).replace(".", ",") + " Ko" : o < 1073741824 ? (o / 1048576).toFixed(1).replace(".", ",") + " Mo" : (o / 1073741824).toFixed(2).replace(".", ",") + " Go";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const jourDe = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const NOMS = {accueil: "Accueil", affiches: "Affiches grand format", prix: "1er prix / Prix baissé", panneaux: "Panneaux", etiquettes: "Étiquettes de bacs",
+  photos: "Photos Facebook", qr: "Feuilles QR", calcul: "Calculateurs", sav: "Photos SAV", location: "Location camions", t7200: "Réglages T7200",
+  controle: "Panneau de contrôle", bricomarche: "Version Bricomarché"};
+const val = f => f ? Number(f.integerValue ?? f.doubleValue ?? 0) : 0;
+
+/* ---------- Visites ---------- */
+async function visites(){
+  let docs = [], tok = "";
+  try{
+    do{
+      const r = await fetch(`${BASE}/stats/${STAT}/jours?pageSize=300&key=${API}` + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""));
+      if(!r.ok) throw new Error(r.status);
+      const j = await r.json(); docs = docs.concat(j.documents || []); tok = j.nextPageToken || "";
+    }while(tok);
+  }catch(e){
+    ["vJour", "aJour", "v7", "v30", "vTot", "aTot", "vTop", "vRec"].forEach(id => $(id).textContent = "—");
+    $("vNote").innerHTML = "⚠️ Le compteur de visites n'a pas répondu (" + esc(e.message) + "). Si c'est « 403 », les règles Firebase du compteur ne sont pas encore publiées.";
+    $("chart").innerHTML = ""; return;
+  }
+  const J = {};
+  for(const d of docs){ const id = d.name.split("/").pop(), f = d.fields || {}, o = {}; for(const k in f) o[k] = val(f[k]); J[id] = o; }
+  const auj = new Date(), pages = o => Object.entries(o).filter(([k]) => k in NOMS).reduce((s, [, v]) => s + v, 0);
+  const derniers = n => { const a = []; for(let i = n - 1; i >= 0; i--){ const d = new Date(auj); d.setDate(d.getDate() - i); a.push(jourDe(d)); } return a; };
+  const j30 = derniers(30), j7 = j30.slice(-7), today = jourDe(auj);
+  const somme = js => js.reduce((s, j) => s + (J[j] ? pages(J[j]) : 0), 0);
+  $("vJour").textContent = fr(J[today] ? pages(J[today]) : 0);
+  $("aJour").textContent = fr(J[today]?.appareils || 0);
+  $("v7").textContent = fr(somme(j7)); $("v30").textContent = fr(somme(j30));
+  $("vTot").textContent = fr(somme(Object.keys(J)));
+  $("aTot").textContent = fr(Object.values(J).reduce((s, o) => s + (o.nouveaux || 0), 0));
+  let best = null; for(const j in J){ const p = pages(J[j]); if(!best || p > best[1]) best = [j, p]; }
+  $("vRec").textContent = best ? fr(best[1]) : "0";
+  if(best) $("vRec").nextElementSibling.textContent = "meilleur jour (" + best[0].split("-").reverse().join("/") + ")";
+  const par = {}; for(const j of j30) for(const k in (J[j] || {})) if(k in NOMS) par[k] = (par[k] || 0) + J[j][k];
+  const tri = Object.entries(par).sort((a, b) => b[1] - a[1]), max = tri.length ? tri[0][1] : 1;
+  $("vTop").textContent = tri.length ? NOMS[tri[0][0]] : "—";
+  $("tOutils").tBodies[0].innerHTML = tri.length ? tri.map(([k, v]) => `<tr><td>${esc(NOMS[k])}</td><td class="n">${fr(v)}</td><td><div class="bar" style="width:${Math.max(2, v / max * 100)}%"></div></td></tr>`).join("")
+    : `<tr><td colspan="3" class="muted">Pas encore de visite comptée.</td></tr>`;
+  // graphique en barres (SVG)
+  const W = 600, H = 170, P = 24, bw = (W - P) / 30, vals = j30.map(j => J[j] ? pages(J[j]) : 0), m = Math.max(1, ...vals);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H + 22}" role="img" aria-label="Pages ouvertes par jour">`;
+  s += `<text x="0" y="12">${fr(m)}</text><line x1="${P}" x2="${W}" y1="${H}" y2="${H}" stroke="currentColor" opacity=".2"/>`;
+  vals.forEach((v, i) => {
+    const h = v / m * (H - 20), x = P + i * bw + 2, j = j30[i];
+    s += `<rect x="${x}" y="${H - h}" width="${bw - 4}" height="${Math.max(h, v ? 2 : 0)}" rx="3" fill="${j === today ? "#fab61f" : "#0078bf"}"><title>${j.split("-").reverse().join("/")} : ${v} pages</title></rect>`;
+    if(i % 5 === 4 || i === 29) s += `<text x="${x + (bw - 4) / 2}" y="${H + 16}" text-anchor="middle">${j.slice(8)}/${j.slice(5, 7)}</text>`;
+  });
+  $("chart").innerHTML = s + "</svg>";
+}
+
+/* ---------- Photos SAV en ligne (jamais le bon : masque sur les champs) ---------- */
+let savTape = "";
+function codeSav(){
+  if(savTape) return savTape;
+  try{ const p = JSON.parse(localStorage.getItem("photos-sav-v1") || "{}"); if(/^SAV-[A-Z0-9]{12}$/.test(p.code || "")) return p.code; }catch(e){}
+  return "";
+}
+async function sav(){
+  const code = codeSav();
+  $("savCodeRow").hidden = !!code;
+  if(!code){ ["dTot", "dPhotos", "dAtt", "dOld"].forEach(id => $(id).textContent = "?"); $("savUse").textContent = "Code SAV inconnu sur cet appareil."; $("savLeft").textContent = ""; return; }
+  try{
+    const mask = ["dossier", "count", "ready", "saved", "created"].map(f => "mask.fieldPaths=" + f).join("&");
+    let docs = [], tok = "";
+    do{
+      const r = await fetch(`${BASE}/sav/${code}/dossiers?pageSize=300&${mask}&key=${API}` + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""));
+      if(!r.ok) throw new Error(r.status); const j = await r.json(); docs = docs.concat(j.documents || []); tok = j.nextPageToken || "";
+    }while(tok);
+    let octets = 0, photos = 0, att = 0, vieux = 0;
+    for(const d of docs){
+      const f = d.fields || {};
+      if(f.ready?.booleanValue && !f.saved?.booleanValue) att++;
+      const c = f.created?.timestampValue ? new Date(f.created.timestampValue) : new Date(d.createTime);
+      vieux = Math.max(vieux, Math.floor((Date.now() - c) / 864e5));
+      octets += 1500; // le dossier lui-même (n°, bon éventuel) : environ
+      const r = await fetch(`https://firestore.googleapis.com/v1/${d.name}/photos?pageSize=50&key=${API}`);
+      if(r.ok){ const j = await r.json(); for(const p of (j.documents || [])){ photos++; octets += (p.fields?.data?.stringValue || "").length + 100; } }
+    }
+    const GO = 1073741824, pc = octets / GO * 100;
+    $("dTot").textContent = fr(docs.length); $("dPhotos").textContent = fr(photos); $("dAtt").textContent = fr(att); $("dOld").textContent = docs.length ? fr(vieux) : "—";
+    $("savUse").textContent = taille(octets) + " utilisés (" + (pc < 0.1 && octets ? "moins de 0,1" : pc.toFixed(1).replace(".", ",")) + " %)";
+    $("savLeft").textContent = "· il reste ≈ " + taille(GO - octets) + " · ≈ " + fr(Math.floor((GO - octets) / 450000)) + " photos possibles";
+    const g = $("gSav"); g.style.width = Math.max(.5, pc) + "%"; g.className = pc > 80 ? "r" : pc > 50 ? "o" : "";
+  }catch(e){
+    $("savUse").textContent = "⚠️ Firebase n'a pas répondu (" + e.message + ").";
+    if(savTape){ savTape = ""; $("savCodeRow").hidden = false; }
+  }
+}
+$("savGo").onclick = () => { const v = $("savCode").value.trim().toUpperCase(); if(/^SAV-[A-Z0-9]{12}$/.test(v)){ savTape = v; $("savCode").value = ""; sav(); } else $("savCode").select(); };
+
+/* ---------- Cet appareil ---------- */
+const MEM = [
+  [/^panneau-cle$/, "Panneau de contrôle", "clé de déverrouillage"],
+  [/^visites-vu/, "Compteur de visites", "marque « déjà compté »"],
+  [/^affiches-gf/, "Affiches grand format", "affiches et réglages"], [/^plv/, "1er prix / Prix baissé", "produits et réglages"],
+  [/^panneaux-mes-modeles/, "Panneaux", "« Mes modèles »"], [/^panneaux/, "Panneaux", "réglages"],
+  [/^etiquettes-bacs/, "Étiquettes de bacs", "étiquettes"], [/^photos-fb/, "Photos Facebook", "réglages"],
+  [/^feuilles-qr/, "Feuilles QR", "liste des feuilles imprimées"], [/^photos-sav-v1$/, "Photos SAV", "code SAV et réglages"],
+  [/^sav-suivi/, "Photos SAV", "Suivi des dossiers"], [/^location/, "Location camions", "réglages tablette"],
+  [/^calc|^calcul/, "Calculateurs", "réglages"], [/^bm-/, "Version Bricomarché", "listes et réglages"], [/-export-vu$/, "Export Excel", "dernier export vu"]];
+function quoi(k){ for(const [re, o, q] of MEM) if(re.test(k)) return [o, q]; return ["Autre", k]; }
+async function appareil(){
+  try{
+    const e = await navigator.storage.estimate();
+    $("mUse").textContent = taille(e.usage || 0); $("mLeft").textContent = taille(Math.max(0, (e.quota || 0) - (e.usage || 0)));
+  }catch(x){ $("mUse").textContent = $("mLeft").textContent = "—"; }
+  try{ $("mPers").textContent = (await navigator.storage.persisted()) ? "Oui" : "Non"; }catch(x){ $("mPers").textContent = "—"; }
+  // localStorage, regroupé par outil
+  const g = {};
+  for(let i = 0; i < localStorage.length; i++){
+    const k = localStorage.key(i), v = localStorage.getItem(k) || "", [o, q] = quoi(k), id = o + "|" + q;
+    (g[id] ||= {o, q, t: 0}).t += (k.length + v.length) * 2;
+  }
+  const L = Object.values(g).sort((a, b) => b.t - a.t);
+  $("tMem").tBodies[0].innerHTML = L.length ? L.map(x => `<tr><td>${esc(x.o)}</td><td class="muted">${esc(x.q)}</td><td class="n">${taille(x.t)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted">Rien.</td></tr>`;
+  // Suivi SAV (jamais de client dedans)
+  try{
+    const s = JSON.parse(localStorage.getItem("sav-suivi-v1") || "[]"), arr = Array.isArray(s) ? s : (s.list || []);
+    const enCours = arr.filter(x => !["Rendu au client", "Clos"].includes(x.statut)).length;
+    $("sSuivi").textContent = fr(arr.length); $("sSuiviD").textContent = "dossiers dans le Suivi SAV (" + fr(enCours) + " en cours)";
+  }catch(x){ $("sSuivi").textContent = "—"; }
+  // IndexedDB : nombre d'éléments et taille approchée
+  const rows = [];
+  let bases = [];
+  try{ bases = (await indexedDB.databases()).filter(b => b.name && !/^firebase|^firestore/.test(b.name)); }catch(x){}
+  for(const b of bases){
+    try{
+      const db = await new Promise((ok, ko) => { const r = indexedDB.open(b.name); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); r.onupgradeneeded = () => { r.transaction.abort(); }; });
+      let n = 0, t = 0;
+      for(const st of db.objectStoreNames){
+        await new Promise(ok => {
+          const c = db.transaction(st).objectStore(st).openCursor();
+          c.onsuccess = () => { const cur = c.result; if(!cur) return ok(); n++; t += approx(cur.value); cur.continue(); };
+          c.onerror = () => ok();
+        });
+      }
+      db.close(); rows.push([b.name, n, t]);
+    }catch(x){ rows.push([b.name, "?", 0]); }
+  }
+  $("tDb").tBodies[0].innerHTML = rows.length ? rows.sort((a, b) => b[2] - a[2]).map(([n, c, t]) => `<tr><td>${esc(n)}</td><td class="n">${c}</td><td class="n">${taille(t)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted">Aucune.</td></tr>`;
+  // Export Excel partagé
+  try{
+    const db = await new Promise((ok, ko) => { const r = indexedDB.open("outils-export-magasin"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(); r.onupgradeneeded = () => r.transaction.abort(); });
+    const x = await new Promise(ok => { try{ const q = db.transaction("f").objectStore("f").get("export"); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }catch(e){ ok(null); } });
+    db.close();
+    if(x){ $("xNom").textContent = taille(x.buf?.byteLength || 0); $("xNom").title = x.name; $("xDate").textContent = "export Excel : " + x.name + (x.date ? " (" + new Date(x.date).toLocaleDateString("fr-FR") + ")" : ""); }
+    else $("xNom").textContent = "Aucun";
+  }catch(e){ $("xNom").textContent = "Aucun"; }
+  // réseau, batterie, écran
+  const c = navigator.connection;
+  $("net").textContent = navigator.onLine ? "En ligne" : "Hors ligne";
+  if(c) $("netD").textContent = "connexion" + (c.effectiveType ? " · " + c.effectiveType.toUpperCase() : "") + (c.downlink ? " · ≈ " + String(c.downlink).replace(".", ",") + " Mb/s" : "");
+  try{ const b = await navigator.getBattery(); $("bat").textContent = Math.round(b.level * 100) + " %" + (b.charging ? " ⚡" : ""); }catch(e){ $("bat").textContent = "—"; }
+  $("ecran").textContent = screen.width + " × " + screen.height;
+  $("ecranD").textContent = "écran · " + (/Android/.test(navigator.userAgent) ? "Android" : /iPhone|iPad/.test(navigator.userAgent) ? "iPhone / iPad" : /Windows/.test(navigator.userAgent) ? "Windows" : /Mac/.test(navigator.userAgent) ? "Mac" : "autre")
+    + " · " + (/Edg\//.test(navigator.userAgent) ? "Edge" : /Chrome\//.test(navigator.userAgent) ? "Chrome" : /Firefox\//.test(navigator.userAgent) ? "Firefox" : /Safari\//.test(navigator.userAgent) ? "Safari" : "navigateur");
+}
+function approx(v){
+  if(v == null) return 8;
+  if(v instanceof ArrayBuffer) return v.byteLength;
+  if(ArrayBuffer.isView(v)) return v.byteLength;
+  if(v instanceof Blob) return v.size;
+  if(typeof v === "string") return v.length * 2;
+  if(typeof v !== "object") return 8;
+  if(typeof FileSystemHandle !== "undefined" && v instanceof FileSystemHandle) return 100;
+  let t = 0; for(const k in v) t += k.length * 2 + approx(v[k]); return t;
+}
+
+/* ---------- Sécurité : ce qui est vrai pour cette version ---------- */
+function secu(){
+  const L = [
+    ["ok", "Ce panneau est chiffré (AES-256) avec son propre code : sans le code, la page et le fichier sur GitHub sont illisibles."],
+    [location.protocol === "https:" ? "ok" : "ko", "Connexion de cette page : " + (location.protocol === "https:" ? "chiffrée (HTTPS)" : "non chiffrée")],
+    ["ok", "Les outils lisent l'export Excel dans le navigateur : rien n'est envoyé ; jamais de prix d'achat, de marge ni de stock."],
+    ["ok", "Compteur de visites : seulement des nombres par jour, aucune donnée personnelle (pas sur Suivi location, qui n'envoie jamais rien)."],
+    ["ok", "Photos SAV : le bon et les photos sont effacés d'Internet dès que le PC du SAV les a rangés ; lecture impossible sans le code SAV."],
+    ["ok", "Location : codes vendeur et adresse du script gardés sur la tablette, jamais dans le dépôt."],
+    ["at", "À faire (plan de sécurité) : chiffrement des photos SAV de bout en bout, connexion obligatoire, projet Firebase séparé de l'appli Noël."]
+  ];
+  $("secu").innerHTML = L.map(([c, t]) => `<li><span class="pill ${c === "ok" ? "ok" : c === "ko" ? "ko" : ""}">${c === "ok" ? "OK" : c === "ko" ? "!" : "À faire"}</span> ${esc(t)}</li>`).join("");
+}
+
+function tout(){ $("heure").textContent = "lu à " + new Date().toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"}); visites(); sav(); appareil(); secu(); }
+$("maj").onclick = tout;
+$("lock").onclick = () => { try{ localStorage.removeItem("panneau-cle"); }catch(e){} location.reload(); };
+tout();
+</script>
+</body>
+</html>

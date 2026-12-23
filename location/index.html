@@ -3131,7 +3131,13 @@ try{ pref = JSON.parse(localStorage.getItem(PREF) || "{}"); }catch(e){}
 const savePref = () => { try{ localStorage.setItem(PREF, JSON.stringify(pref)); }catch(e){} };
 (function(){ // réglage reçu par le QR : …/location/#m=URL&k=CODE
   const h = new URLSearchParams(location.hash.slice(1));
-  if(h.get("m") && h.get("k")){ pref.url = h.get("m"); pref.key = h.get("k"); savePref(); history.replaceState(null, "", location.pathname + location.search); }
+  const m = h.get("m"), k = h.get("k"); if(!m || !k) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  // Les contrats et les papiers d'identité partent à cette adresse : un lien reçu ne doit jamais pouvoir la changer sur une tablette déjà reliée.
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(m) || !/^LOC-[A-Z0-9]{16}$/.test(k)){ alert("Ce lien de réglage n'est pas valable. Rien n'a été changé."); return; }
+  if(pref.url){ if(pref.url !== m || pref.key !== k) alert("Cette tablette est déjà reliée : le lien n'a rien changé. Si tu n'attendais pas ce lien, préviens ton responsable."); return; }
+  if(!confirm("Relier cet appareil à l'envoi des contrats de location ? Accepte seulement si tu viens de scanner le QR de la tablette du magasin.")) return;
+  pref.url = m; pref.key = k; savePref();
 })();
 if(!pref.key){
   const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint32Array(16));
